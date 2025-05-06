@@ -28,9 +28,12 @@ const categoryColor: Record<string, string> = {
   autre: '#F5F5F5',
 };
 
-type ProductCardProps = {
+export interface ProductCardProps {
   product: Product;
-};
+  featured?: boolean;
+  style?: any; // or use specific style type like ViewStyle[]
+}
+
 
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
@@ -48,7 +51,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const isNew = (Date.now() - new Date(product.postedDate).getTime()) < 1000 * 60 * 60 * 24 * 3;
 
   const getBadgeLabel = () => {
-    if (product.views > 50) return '🔥 Populaire';
+    if (product.views > 50 ) return '🔥 Populaire';
     if (product.price > 1000) return '💎 Premium';
     if (product.discount) return '🎁 Offre spéciale';
     return null;
@@ -78,7 +81,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   useEffect(() => {
     Animated.timing(popularity, {
-      toValue: Math.min(product.views, 100),
+      toValue: Math.min(product.views  ?? 0, 100),
       duration: 800,
       easing: Easing.out(Easing.exp),
       useNativeDriver: false,

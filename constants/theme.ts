@@ -1,25 +1,26 @@
 export const theme = {
   colors: {
-    primary: '#20B2AA', // Teal
-    primaryLight: '#B2E3E1',
-    primaryDark: '#167F7A',
-    
-    secondary: '#FF6B6B', // Coral
-    secondaryLight: '#FFADAD',
-    secondaryDark: '#E54B4B',
-    
+    primary: '#FF6F61', // Light Red
+    primaryLight: '#FF9F97',
+    primaryDark: '#D84B38',
+
+    secondary: '#FF8A80', // Soft Light Red
+    secondaryLight: '#FFB1A7',
+    secondaryDark: '#FF4F47',
+
     success: '#4CAF50',
     successLight: '#A5D6A7',
     successDark: '#388E3C',
-    
+
+    accent: '#FF6F61',
     warning: '#FFC107',
     warningLight: '#FFE082',
     warningDark: '#FFA000',
-    
+
     error: '#F44336',
     errorLight: '#EF9A9A',
     errorDark: '#D32F2F',
-    
+
     gray: {
       100: '#F5F7FA',
       200: '#E4E7EB',
@@ -31,16 +32,16 @@ export const theme = {
       800: '#3E4C59',
       900: '#323F4B',
     },
-    
+
     black: '#1F2933',
     white: '#FFFFFF',
-    
+
     background: {
       light: '#FFFFFF',
       dark: '#F5F7FA',
     },
   },
-  
+
   spacing: {
     xs: 4,
     sm: 8,
@@ -49,7 +50,7 @@ export const theme = {
     xl: 32,
     xxl: 48,
   },
-  
+
   borderRadius: {
     xs: 4,
     sm: 8,
@@ -58,7 +59,7 @@ export const theme = {
     xl: 24,
     round: 9999,
   },
-  
+
   fontSize: {
     xs: 12,
     sm: 14,
@@ -68,14 +69,14 @@ export const theme = {
     xxl: 24,
     xxxl: 30,
   },
-  
+
   fontWeight: {
     regular: '400',
     medium: '500',
     semibold: '600',
     bold: '700',
   },
-  
+
   shadow: {
     small: {
       shadowColor: '#000',

@@ -1,14 +1,62 @@
 import { Product, User, Category, Conversation, Message } from '../types';
 
 export const mockCategories: Category[] = [
-  { id: '1', name: 'Electronics', icon: 'smartphone' },
-  { id: '2', name: 'Furniture', icon: 'armchair' },
-  { id: '3', name: 'Clothing', icon: 'shirt' },
-  { id: '4', name: 'Books', icon: 'book-open' },
-  { id: '5', name: 'Sports', icon: 'dumbbell' },
-  { id: '6', name: 'Home', icon: 'home' },
-  { id: '7', name: 'Toys', icon: 'puzzle' },
-  { id: '8', name: 'Vehicles', icon: 'car' },
+  {
+    id: '1',
+    name: 'Electronics',
+    icon: 'Smartphone',
+    color: '#6366F1', // Indigo
+    gradient: ['#818CF8', '#6366F1']
+  },
+  {
+    id: '2',
+    name: 'Furniture',
+    icon: 'Armchair',
+    color: '#F59E0B', // Amber
+    gradient: ['#FBBF24', '#F59E0B']
+  },
+  {
+    id: '3',
+    name: 'Clothing',
+    icon: 'Shirt',
+    color: '#EC4899', // Pink
+    gradient: ['#F472B6', '#EC4899']
+  },
+  {
+    id: '4',
+    name: 'Books',
+    icon: 'BookOpen',
+    color: '#8B5CF6', // Violet
+    gradient: ['#A78BFA', '#8B5CF6']
+  },
+  {
+    id: '5',
+    name: 'Sports',
+    icon: 'Dumbbell',
+    color: '#10B981', // Emerald
+    gradient: ['#34D399', '#10B981']
+  },
+  {
+    id: '6',
+    name: 'Home',
+    icon: 'Home',
+    color: '#F97316', // Orange
+    gradient: ['#FB923C', '#F97316']
+  },
+  {
+    id: '7',
+    name: 'Toys',
+    icon: 'Puzzle',
+    color: '#3B82F6', // Blue
+    gradient: ['#60A5FA', '#3B82F6']
+  },
+  {
+    id: '8',
+    name: 'Vehicles',
+    icon: 'Car',
+    color: '#EF4444', // Red
+    gradient: ['#F87171', '#EF4444']
+  }
 ];
 
 export const mockProducts: Product[] = [
@@ -18,8 +66,8 @@ export const mockProducts: Product[] = [
     description: 'iPhone 13 Pro 256GB in excellent condition. Includes original box, charger, and protective case. Battery health at 92%. Minor scratches on the back.',
     price: 500,
     images: [
-      'https://images.pexels.com/photos/5747205/pexels-photo-5747205.jpeg',
-      'https://images.pexels.com/photos/7936138/pexels-photo-7936138.jpeg'
+      'https://images-cdn.ubuy.ma/635059f52b737a04a6465e86-apple-iphone-13-pro-max-128gb-gold.jpg',
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgCgTE8aKFGO4CSDQ3YlzSeE4dpZ4ZFlVanoTo-aL8fU36bohrV8W8Satq50Lp88zlwro&usqp=CAU'
     ],
     category: 'Electronics',
     condition: 'like-new',
@@ -29,6 +77,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Sophie Martin',
     sellerAvatar: 'https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg',
     isFavorite: true,
+    views: 0
   },
   {
     id: '2',
@@ -36,8 +85,8 @@ export const mockProducts: Product[] = [
     description: 'Beautiful vintage leather sofa in brown. 3-seater with comfortable cushions. Some wear on the armrests, but overall in good condition. Dimensions: 220x85x75 cm.',
     price: 450,
     images: [
-      'https://images.pexels.com/photos/1866149/pexels-photo-1866149.jpeg',
-      'https://images.pexels.com/photos/276583/pexels-photo-276583.jpeg'
+      'https://craftersandweavers.com/cdn/shop/files/1_d2e09e20-3419-49f6-a881-576026523f75.png?v=1722461581',
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQI7rvCUysBGuAifOYrgIQrJTbazdGrVkRyNBAGw4GaV6kP2q3uLIMuoZIkCywdV2RZs6I&usqp=CAU'
     ],
     category: 'Furniture',
     condition: 'good',
@@ -47,6 +96,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Thomas Dubois',
     sellerAvatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg',
     isFavorite: false,
+    views: 0
   },
   {
     id: '3',
@@ -54,7 +104,7 @@ export const mockProducts: Product[] = [
     description: 'Trek Marlin 7 mountain bike, 2022 model. Size M. Used for one season, excellent condition. 29-inch wheels, hydraulic disc brakes. Includes bottle holder and bike stand.',
     price: 680,
     images: [
-      'https://images.pexels.com/photos/5465/bike-mountain-mountain-bike-trail.jpg',
+      'https://www.canyon.com/dw/image/v2/BCML_PRD/on/demandware.static/-/Sites-canyon-master/default/dw440cf101/images/3rd-variation-attribute-images/3640/full_2024_3640_spectral-cf-8-cllctv-mullet_M179_P03_P5.jpg?sw=501&sh=282&sm=fit&sfrm=png&q=90&bgcolor=F2F2F2',
       'https://images.pexels.com/photos/100582/pexels-photo-100582.jpeg'
     ],
     category: 'Sports',
@@ -65,6 +115,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Émilie Bernard',
     sellerAvatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg',
     isFavorite: true,
+    views: 0
   },
   {
     id: '4',
@@ -72,7 +123,7 @@ export const mockProducts: Product[] = [
     description: 'Collection of 25 vinyl records from the 70s and 80s. Includes classics from Pink Floyd, Led Zeppelin, and The Rolling Stones. Most are in good condition with original covers.',
     price: 220,
     images: [
-      'https://images.pexels.com/photos/1374557/pexels-photo-1374557.jpeg',
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAb2RflGblLXK3HjkHKPZVOIq6-zVZudhfMw&s',
       'https://images.pexels.com/photos/3552948/pexels-photo-3552948.jpeg'
     ],
     category: 'Electronics',
@@ -83,6 +134,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Lucas Moreau',
     sellerAvatar: 'https://images.pexels.com/photos/614810/pexels-photo-614810.jpeg',
     isFavorite: false,
+    views: 0
   },
   {
     id: '5',
@@ -90,7 +142,7 @@ export const mockProducts: Product[] = [
     description: 'Authentic Louis Vuitton Neverfull MM in Damier Ebene. Purchased in 2021, used occasionally. Comes with dust bag and original receipt. Minor wear on the corners.',
     price: 850,
     images: [
-      'https://images.pexels.com/photos/1152077/pexels-photo-1152077.jpeg',
+      'https://images.pexels.com/photos/904350/pexels-photo-904350.jpeg',
       'https://images.pexels.com/photos/904350/pexels-photo-904350.jpeg'
     ],
     category: 'Clothing',
@@ -101,6 +153,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Chloé Petit',
     sellerAvatar: 'https://images.pexels.com/photos/1542085/pexels-photo-1542085.jpeg',
     isFavorite: true,
+    views: 0
   },
   {
     id: '6',
@@ -108,8 +161,8 @@ export const mockProducts: Product[] = [
     description: 'Custom-built gaming PC with Ryzen 7 5800X, RTX 3070, 32GB RAM, 1TB NVMe SSD. Built in 2022, used for gaming only. All original boxes for components included.',
     price: 1200,
     images: [
-      'https://images.pexels.com/photos/2582937/pexels-photo-2582937.jpeg',
-      'https://images.pexels.com/photos/5750001/pexels-photo-5750001.jpeg'
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpP0YaIngqV_49xhRXyEeeE1_fMICBhEh8aQ&s',
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZokLBWbMRLd-uZLpdDMr0kClFPBuNhqpXkvcYcUDsKNTuBwLKroOZ7AciXNVIsfUd77I&usqp=CAU'
     ],
     category: 'Electronics',
     condition: 'like-new',
@@ -119,6 +172,7 @@ export const mockProducts: Product[] = [
     sellerName: 'Antoine Leroy',
     sellerAvatar: 'https://images.pexels.com/photos/1121796/pexels-photo-1121796.jpeg',
     isFavorite: false,
+    views: 0
   }
 ];
 
@@ -127,7 +181,6 @@ export const mockUser: User = {
   name: 'Jean Dupont',
   email: 'jean.dupont@example.com',
   avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg',
-  city: 'Paris',
   joinedDate: '2022-05-10T00:00:00Z',
   rating: 4.8,
 };

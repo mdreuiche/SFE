@@ -4,11 +4,14 @@ import { theme } from '@/constants/theme';
 import { Category } from '@/types';
 import * as Icons from 'lucide-react-native';
 
-type CategoryItemProps = {
+export interface CategoryItemProps {
   category: Category;
-  isSelected?: boolean;
+  isSelected: boolean;
   onPress: (category: Category) => void;
-};
+  isFirst?: boolean;
+  isLast?: boolean;
+}
+
 
 export default function CategoryItem({ category, isSelected = false, onPress }: CategoryItemProps) {
   // Dynamically get the icon component

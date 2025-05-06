@@ -13,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 // Enhanced theme colors
 const enhancedColors = {
-  primary: '#4F46E5', // Indigo
+  primary: '#7EC8E3', // Indigo
   secondary: '#10B981', // Emerald
   accent: '#8B5CF6', // Violet
   success: '#22C55E', // Green
@@ -96,7 +96,7 @@ export default function MessagesScreen() {
     };
   });
 
-  const filterConversations = (filterType) => {
+  const filterConversations = (filterType: React.SetStateAction<string>) => {
     setActiveFilter(filterType);
 
     switch (filterType) {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'Poppins-Bold',
     fontSize: theme.fontSize.xl,
-    color: enhancedColors.primary,
+    color: enhancedColors.background.dark,
   },
   searchContainer: {
     marginTop: theme.spacing.md,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: theme.fontSize.lg,
-    color: enhancedColors.primary,
+    color: enhancedColors.background.dark,
     marginTop: theme.spacing.lg,
     marginBottom: theme.spacing.md,
   },
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     marginRight: theme.spacing.sm,
   },
   activeFilterChip: {
-    backgroundColor: enhancedColors.primary,
+    backgroundColor: enhancedColors.accent,
   },
   filterChipText: {
     fontFamily: 'Inter-Medium',

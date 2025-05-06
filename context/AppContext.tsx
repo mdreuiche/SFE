@@ -6,7 +6,7 @@ type AppContextType = {
   user: User | null;
   isAuthenticated: boolean;
   favoriteProducts: string[];
-  login: (token: string) => void;
+  login: () => void;
   logout: () => void;
   toggleFavorite: (productId: string) => void;
   getProductById: (id: string) => Product | undefined;

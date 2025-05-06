@@ -1,11 +1,12 @@
+import { ViewStyle } from "react-native";
+
 export type User = {
   id: string;
   name: string;
   email: string;
   avatar: string;
-  city: string;
   joinedDate: string;
-  rating: number;
+  rating?: number;
 };
 
 export type Product = {
@@ -21,12 +22,17 @@ export type Product = {
   sellerId: string;
   sellerName: string;
   sellerAvatar: string;
+  views: number;        
+  discount?: number;     
   isFavorite: boolean;
+  isFree?: boolean;
 };
 
 export type Category = {
   id: string;
   name: string;
+  color: string;
+  gradient: string[];
   icon: string;
 };
 
@@ -54,3 +60,14 @@ export type Conversation = {
   productTitle: string;
   productImage: string;
 };
+
+// Add these to your types file
+export type CategoryItemProps = {
+  category: Category;
+  isSelected: boolean;
+  onPress: (category: Category) => void;
+  isFirst?: boolean;
+  isLast?: boolean;
+  style?: ViewStyle | ViewStyle[];
+};
+

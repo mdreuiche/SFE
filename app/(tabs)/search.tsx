@@ -15,16 +15,17 @@ import { Product, Category } from '@/types';
 
 // Palette de couleurs modernes
 const COLORS = {
-  primary: '#6C63FF',        // Violet moderne
-  secondary: '#25CED1',      // Turquoise
-  accent: '#FF8576',         // Corail
-  dark: '#2A2B47',           // Bleu nuit
-  light: '#FFFFFF',          // Blanc
-  lightGray: '#F5F7FA',      // Gris très clair
-  midGray: '#E2E8F0',        // Gris moyen
-  textDark: '#1A202C',       // Noir texte
-  textLight: '#718096',      // Gris texte
+  primary: '#FF6F61',        // Light Blue (Main Accent)
+  secondary: '#83C5BE',      // Soft Teal
+  accent: '#FFBE0B',         // Warm Yellow
+  dark: '#1E3A8A',           // Deep Blue for contrast
+  light: '#FFFFFF',          // White
+  lightGray: '#F1F5F9',      // Very Light Gray
+  midGray: '#CBD5E1',        // Mid Gray
+  textDark: '#1F2937',       // Dark Text
+  textLight: '#64748B',      // Light Gray Text
 };
+
 
 export default function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -117,7 +118,7 @@ export default function SearchScreen() {
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <View style={styles.card}>
-                <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+                <Image source={{ uri: item.images[0] }} style={styles.cardImage} />
                 <View style={styles.cardContent}>
                   <Text style={styles.cardTitle}>{item.title}</Text>
                   <View style={styles.cardDetails}>

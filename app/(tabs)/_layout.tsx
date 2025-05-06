@@ -1,8 +1,9 @@
 import { Tabs } from 'expo-router';
 import { Platform, View, StyleSheet } from 'react-native';
-import { Chrome as HomeIcon, Search as SearchIcon, MessageSquare as MessageIcon, User as UserIcon, Plus as PlusIcon } from 'lucide-react-native';
+import { Home as HomeIcon, Search as SearchIcon, MessageSquare as MessageIcon, User as UserIcon, Plus as PlusIcon } from 'lucide-react-native';
 import { theme } from '@/constants/theme';
 import { BlurView } from 'expo-blur';
+import React from 'react';
 
 export default function TabLayout() {
   return (

@@ -16,23 +16,48 @@ export default function RegisterScreen() {
   const { login } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState<'Male' | 'Female'>('Male');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   const handleRegister = async () => {
+    console.log('Bouton cliqué');
+    console.log('Valeurs:', {name, email, phone, gender, password, confirmPassword});
+
+    if (!name || !email || !phone || !password || !confirmPassword) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+
     try {
-      const { data } = await axios.post('https://your-api-domain.com/api/register/', {
+      const { data } = await axios.post('http://127.0.0.1:8000/app/register/', {
+        fullname: name,
         email,
+        phone,
+        gender,
         password,
-        // If your API needs more fields like `username` or `name`, add them here
       });
-  
+
+      setSuccessMessage('Inscription réussie ! Redirection...');
+      
       await AsyncStorage.setItem('authToken', data.token);
       login(data.token);
-      router.back();
+
+      setTimeout(() => {
+        router.push('/auth/login');
+      }, 2000);
+
     } catch (error) {
       console.error('Registration error:', error);
-    
       if (error && typeof error === 'object' && 'response' in error) {
         const responseError = error as { response?: { data?: { detail?: string } } };
         Alert.alert('Registration failed', responseError.response?.data?.detail || 'Something went wrong.');
@@ -40,7 +65,6 @@ export default function RegisterScreen() {
         Alert.alert('Registration failed', 'Something went wrong.');
       }
     }
-    
   };
 
   const navigateToLogin = () => {
@@ -90,6 +114,48 @@ export default function RegisterScreen() {
             placeholderTextColor={theme.colors.gray[500]}
           />
 
+          <Text style={styles.label}>Phone Number</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Your phone number"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            placeholderTextColor={theme.colors.gray[500]}
+          />
+
+          <Text style={styles.label}>Gender</Text>
+          <View style={styles.genderContainer}>
+            <TouchableOpacity
+              style={[
+                styles.genderButton,
+                gender === 'Male' && styles.genderButtonActive
+              ]}
+              onPress={() => setGender('Male')}
+            >
+              <Text style={[
+                styles.genderText,
+                gender === 'Male' && styles.genderTextActive
+              ]}>
+                Male
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.genderButton,
+                gender === 'Female' && styles.genderButtonActive
+              ]}
+              onPress={() => setGender('Female')}
+            >
+              <Text style={[
+                styles.genderText,
+                gender === 'Female' && styles.genderTextActive
+              ]}>
+                Female
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           <Text style={styles.label}>Password</Text>
           <View style={styles.passwordContainer}>
             <TextInput
@@ -115,6 +181,34 @@ export default function RegisterScreen() {
           <Text style={styles.passwordHint}>
             Password must be at least 8 characters
           </Text>
+
+          <Text style={styles.label}>Confirm Password</Text>
+          <View style={styles.passwordContainer}>
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="Confirm your password"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry={!showConfirmPassword}
+              placeholderTextColor={theme.colors.gray[500]}
+            />
+            <TouchableOpacity 
+              style={styles.eyeButton}
+              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+            >
+              {showConfirmPassword ? (
+                <EyeOff size={20} color={theme.colors.gray[600]} />
+              ) : (
+                <Eye size={20} color={theme.colors.gray[600]} />
+              )}
+            </TouchableOpacity>
+          </View>
+
+          {successMessage ? (
+            <View style={styles.successContainer}>
+              <Text style={styles.successText}>{successMessage}</Text>
+            </View>
+          ) : null}
 
           <Button
             title="Create account"
@@ -193,6 +287,30 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.md,
     color: theme.colors.black,
   },
+  genderContainer: {
+    flexDirection: 'row',
+    marginBottom: theme.spacing.lg,
+    gap: theme.spacing.sm,
+  },
+  genderButton: {
+    flex: 1,
+    padding: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.gray[100],
+    alignItems: 'center',
+  },
+  genderButtonActive: {
+    backgroundColor: theme.colors.primary,
+  },
+  genderText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: theme.fontSize.md,
+    color: theme.colors.gray[800],
+  },
+  genderTextActive: {
+    color: theme.colors.white,
+    fontFamily: 'Inter-SemiBold',
+  },
   passwordContainer: {
     flexDirection: 'row',
     backgroundColor: theme.colors.gray[100],
@@ -214,7 +332,18 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: theme.fontSize.xs,
     color: theme.colors.gray[600],
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
+  },
+  successContainer: {
+    backgroundColor: theme.colors.successLight,
+    padding: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.lg,
+  },
+  successText: {
+    color: theme.colors.successLight,
+    textAlign: 'center',
+    fontFamily: 'Inter-Medium',
   },
   registerButton: {
     marginBottom: theme.spacing.xl,

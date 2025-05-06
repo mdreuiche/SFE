@@ -20,7 +20,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     try {
-      const { data } = await axios.post('https://your-api-domain.com/api/login/', {
+      const { data } = await axios.post('http://127.0.0.1:8000/app/login/', {
         email,
         password,
       });
