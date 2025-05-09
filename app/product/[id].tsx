@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import RatingPopup from '@/components/RatingPopup';
 import { theme } from '@/constants/theme';
 import Button from '@/components/Button';
 import { useApp } from '@/context/AppContext';
@@ -19,10 +20,10 @@ export default function ProductDetailScreen() {
   const router = useRouter();
   const scrollY = useSharedValue(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  
+  const [ratingModalVisible, setRatingModalVisible] = useState(false);
   const product = getProductById(id as string);
   const isFavorite = product ? favoriteProducts.includes(product.id) : false;
-  
+
   if (!product) {
     return (
       <SafeAreaView style={styles.container}>
@@ -32,6 +33,11 @@ export default function ProductDetailScreen() {
     );
   }
 
+  const handleRatingSubmit = (rating: number, comment: string) => {
+    // Here you would typically send the rating to your backend
+    console.log(`Rating submitted: ${rating}, Comment: ${comment}`);
+    // You might want to update the product/seller data in your context
+  };
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
   });
@@ -70,29 +76,29 @@ export default function ProductDetailScreen() {
   return (
     <View style={styles.container}>
       <Animated.View style={[styles.header, headerAnimatedStyle]}>
-        <TouchableOpacity 
-          style={styles.backButton} 
+        <TouchableOpacity
+          style={styles.backButton}
           onPress={() => router.back()}
         >
           <ChevronLeft size={24} color={theme.colors.black} />
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.actionButton}>
           <Share2 size={22} color={theme.colors.black} />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.actionButton}
           onPress={handleFavorite}
         >
-          <Heart 
-            size={22} 
-            color={isFavorite ? theme.colors.secondary : theme.colors.black} 
-            fill={isFavorite ? theme.colors.secondary : 'none'} 
+          <Heart
+            size={22}
+            color={isFavorite ? theme.colors.secondary : theme.colors.black}
+            fill={isFavorite ? theme.colors.secondary : 'none'}
           />
         </TouchableOpacity>
       </Animated.View>
-      
+
       <Animated.ScrollView
         onScroll={scrollHandler}
         scrollEventThrottle={16}
@@ -119,7 +125,7 @@ export default function ProductDetailScreen() {
               />
             ))}
           </ScrollView>
-          
+
           {product.images.length > 1 && (
             <View style={styles.pagination}>
               {product.images.map((_, index) => (
@@ -135,21 +141,23 @@ export default function ProductDetailScreen() {
             </View>
           )}
         </View>
-        
+
         <View style={styles.contentContainer}>
           <View style={styles.titleSection}>
             <Text style={styles.title}>{product.title}</Text>
             <Text style={styles.price}>{formatCurrency(product.price)}</Text>
-            
+
             <View style={styles.detailsRow}>
               <Text style={styles.condition}>{product.condition.replace('-', ' ')}</Text>
               <Text style={styles.separatorDot}>•</Text>
               <Text style={styles.date}>{formatDate(product.postedDate)}</Text>
             </View>
           </View>
-          
+
           <View style={styles.sellerSection}>
-            <TouchableOpacity style={styles.sellerInfo}>
+            <TouchableOpacity style={styles.sellerInfo}
+              onPress={() => setRatingModalVisible(true)}
+            >
               <Image
                 source={{ uri: product.sellerAvatar }}
                 style={styles.sellerAvatar}
@@ -165,19 +173,19 @@ export default function ProductDetailScreen() {
             </TouchableOpacity>
             <Text style={styles.location}>{product.location}</Text>
           </View>
-          
+
           <View style={styles.descriptionSection}>
             <Text style={styles.sectionTitle}>Description</Text>
             <Text style={styles.description}>{product.description}</Text>
           </View>
-          
+
           <View style={styles.categorySection}>
             <Text style={styles.categoryLabel}>Category</Text>
             <Text style={styles.categoryValue}>{product.category}</Text>
           </View>
         </View>
       </Animated.ScrollView>
-      
+
       <View style={styles.footer}>
         <Button
           title={isAuthenticated ? "Message Seller" : "Log in to message"}
@@ -186,8 +194,14 @@ export default function ProductDetailScreen() {
           icon={<MessageSquare size={18} color="#fff" />}
         />
       </View>
-      
+
       <SafeAreaView edges={['bottom']} style={styles.safeAreaBottom} />
+      <RatingPopup
+        visible={ratingModalVisible}
+        onClose={() => setRatingModalVisible(false)}
+        onSubmit={handleRatingSubmit}
+        sellerName={product.sellerName}
+      />
     </View>
   );
 }
