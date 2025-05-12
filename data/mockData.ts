@@ -1,63 +1,5 @@
 import { Product, User, Category, Conversation, Message } from '../types';
 
-export const mockCategories: Category[] = [
-  {
-    id: '1',
-    name: 'Electronics',
-    icon: 'Smartphone',
-    color: '#6366F1', // Indigo
-    gradient: ['#818CF8', '#6366F1']
-  },
-  {
-    id: '2',
-    name: 'Furniture',
-    icon: 'Armchair',
-    color: '#F59E0B', // Amber
-    gradient: ['#FBBF24', '#F59E0B']
-  },
-  {
-    id: '3',
-    name: 'Clothing',
-    icon: 'Shirt',
-    color: '#EC4899', // Pink
-    gradient: ['#F472B6', '#EC4899']
-  },
-  {
-    id: '4',
-    name: 'Books',
-    icon: 'BookOpen',
-    color: '#8B5CF6', // Violet
-    gradient: ['#A78BFA', '#8B5CF6']
-  },
-  {
-    id: '5',
-    name: 'Sports',
-    icon: 'Dumbbell',
-    color: '#10B981', // Emerald
-    gradient: ['#34D399', '#10B981']
-  },
-  {
-    id: '6',
-    name: 'Home',
-    icon: 'Home',
-    color: '#F97316', // Orange
-    gradient: ['#FB923C', '#F97316']
-  },
-  {
-    id: '7',
-    name: 'Toys',
-    icon: 'Puzzle',
-    color: '#3B82F6', // Blue
-    gradient: ['#60A5FA', '#3B82F6']
-  },
-  {
-    id: '8',
-    name: 'Vehicles',
-    icon: 'Car',
-    color: '#EF4444', // Red
-    gradient: ['#F87171', '#EF4444']
-  }
-];
 
 export const mockProducts: Product[] = [
   {
@@ -321,25 +263,3 @@ export const mockMessages: Record<string, Message[]> = {
   ],
 };
 
-export const citiesList = [
-  'Paris',
-  'Lyon',
-  'Marseille',
-  'Toulouse',
-  'Nice',
-  'Nantes',
-  'Strasbourg',
-  'Montpellier',
-  'Bordeaux',
-  'Lille',
-  'Rennes',
-  'Reims',
-  'Le Havre',
-  'Saint-Étienne',
-  'Toulon',
-  'Angers',
-  'Grenoble',
-  'Dijon',
-  'Nîmes',
-  'Aix-en-Provence',
-];

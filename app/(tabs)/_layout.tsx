@@ -11,7 +11,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false, // Supprime les titres des onglets
-        tabBarActiveTintColor: theme.colors.primary,
+        tabBarActiveTintColor: theme.colors.black,
         tabBarInactiveTintColor: theme.colors.gray[500],
         tabBarStyle: styles.tabBar,
         tabBarBackground: () => (Platform.OS === 'ios' ? <BlurBackground /> : null),

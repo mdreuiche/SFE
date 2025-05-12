@@ -40,10 +40,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { favoriteProducts, toggleFavorite } = useApp();
   const isFavorite = favoriteProducts.includes(product.id);
 
-  const handlePress = () => {
-    router.push(`/product/${product.id}`);
-  };
-
+  
+const handlePress = () => {
+  router.push({
+    pathname: `/product/${product.id}`,
+    params: { id: product.id.toString() } // Ensure id is string
+  });
+};
   const handleFavoritePress = () => {
     toggleFavorite(product.id);
   };

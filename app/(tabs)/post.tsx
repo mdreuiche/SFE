@@ -8,12 +8,13 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import Button from '@/components/Button';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
-
-// Mock API endpoints (replace with your actual endpoints later)
+import api from '../api';
+// Update these with your actual backend base URL
+const BASE_URL = 'http://192.168.0.108:8000/app';
 const API_ENDPOINTS = {
-  createProduct: 'https://api.yourmarketplace.com/products',
-  uploadImage: 'https://api.yourmarketplace.com/upload',
-  getCategories: 'https://api.yourmarketplace.com/categories',
+  createProduct: `${BASE_URL}/user-products/`,
+  uploadImage: `${BASE_URL}/user-products-image/`, // Note: You'll need to handle image uploads differently
+  getCategories: `${BASE_URL}/categories/`,
 };
 
 const COLORS = {
@@ -31,34 +32,39 @@ const COLORS = {
 const CONDITIONS = ['New', 'Like New', 'Used', 'Good'];
 
 export default function PostScreen() {
-  const { isAuthenticated, user } = useApp();
+  const { isAuthenticated, user, authToken, logout } = useApp(); // Make sure authToken is available in your context
   const router = useRouter();
 
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
-  const [images, setImages] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedCondition, setSelectedCondition] = useState('');
+  const [images, setImages] = useState<string[]>([]);
+  const [categories, setCategories] = useState<{ id: number, name: string }[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedCondition, setSelectedCondition] = useState<string>('');
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [conditionModalVisible, setConditionModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-
-  // Fetch categories on component mount
+  const [selectedCategoryObj, setSelectedCategoryObj] = useState<{ id: number, name: string } | null>(null); // For full category object
+  const [status, setStatus] = useState('good');
+  // Fetch categories from your Django backend
   React.useEffect(() => {
     const fetchCategories = async () => {
       try {
-        // In a real app, you would call your API here
-        // const response = await axios.get(API_ENDPOINTS.getCategories);
-        // setCategories(response.data);
-        
-        // Mock data for now
-        setCategories(['Electronics', 'Furniture', 'Clothing', 'Books', 'Vehicles']);
+        const response = await api.get<{ id: number; name: string }[]>('/categories/');
+        setCategories(response.data); 
       } catch (error) {
         console.error('Failed to fetch categories:', error);
+        if (axios.isAxiosError(error)) {
+          if (error.response?.status === 401) {
+            Alert.alert('Session Expired', 'Please login again');
+            logout();
+            router.replace('/auth/login');
+          }
+        }
+        Alert.alert('Error', 'Failed to load categories');
       }
     };
 
@@ -104,49 +110,45 @@ export default function PostScreen() {
     }
   };
 
-  const removeImage = (index) => {
+  const removeImage = (index: number) => {
     const newImages = [...images];
     newImages.splice(index, 1);
     setImages(newImages);
   };
 
-  const uploadImages = async (imageUris) => {
-    const uploadedImages = [];
-    
+  const uploadImages = async (imageUris: string[]) => {
+    const uploadedImages: string[] = [];
+
     for (const uri of imageUris) {
       const formData = new FormData();
-      formData.append('image', {
+      // Create a proper file object for React Native
+      const file = {
         uri,
         name: `image_${Date.now()}.jpg`,
         type: 'image/jpeg',
-      });
+      } as any; // Temporary any type to bypass TypeScript issues with React Native FormData
+
+      formData.append('images', file);
 
       try {
-        // In a real app, you would call your API here
-        // const response = await axios.post(API_ENDPOINTS.uploadImage, formData, {
-        //   headers: {
-        //     'Content-Type': 'multipart/form-data',
-        //   },
-        //   onUploadProgress: (progressEvent) => {
-        //     const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-        //     setUploadProgress(progress);
-        //   },
-        // });
-        // uploadedImages.push(response.data.url);
-        
-        // Mock response for now
-        await new Promise(resolve => setTimeout(resolve, 500));
-        uploadedImages.push(`https://mockstorage.com/images/${Math.random().toString(36).substring(7)}.jpg`);
+        const response = await axios.post(API_ENDPOINTS.uploadImage, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        uploadedImages.push(response.data.url);
       } catch (error) {
         console.error('Image upload failed:', error);
         throw error;
       }
     }
-    
+
     return uploadedImages;
   };
 
   const handlePost = async () => {
+
     if (!title || !price || !description || !selectedCategory || !selectedCondition || !location) {
       Alert.alert('Error', 'Please fill all required fields.');
       return;
@@ -160,32 +162,59 @@ export default function PostScreen() {
     setIsLoading(true);
 
     try {
-      // First upload all images
-      const imageUrls = await uploadImages(images);
+      const formData = new FormData();
 
-      // Then create the product
-      const productData = {
-        title,
-        price: parseFloat(price),
-        description,
-        category: selectedCategory,
-        status: selectedCondition,
-        location,
-        sellerId: user.id,
-        images: imageUrls,
-      };
+      // Append product data
+      formData.append('title', title);
+      formData.append('price', price);
+      formData.append('description', description);
+      formData.append('category', selectedCategoryObj?.id.toString() || '0');
+      formData.append('status', status);
+      formData.append('condition', selectedCondition);
+      formData.append('location', location);
 
-      // In a real app, you would call your API here
-      // const response = await axios.post(API_ENDPOINTS.createProduct, productData);
-      
-      // Mock response for now
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      // Append images
+      images.forEach((uri, index) => {
+        formData.append('images', {
+          uri,
+          name: `image_${index}_${Date.now()}.jpg`,
+          type: 'image/jpeg',
+        } as any); // Type assertion for React Native FormData
+      });
+
+      console.log('Posting with data:', { title, price, description, selectedCategory, selectedCondition, location, images });
+
+      const response = await api.post('/user-products/', formData, {
+  headers: {
+    'Content-Type': 'multipart/form-data',
+  },
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+            setUploadProgress(progress);
+          }
+        },
+      });
+
       Alert.alert('Success', 'Your product has been posted successfully!');
-      router.back(); // Go back to previous screen
-    } catch (error) {
+      router.replace('/');
+    } catch (error: unknown) {
       console.error('Failed to post product:', error);
-      Alert.alert('Error', 'Failed to post product. Please try again.');
+      let errorMessage = 'Failed to post product. Please try again.';
+
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 401) {
+          errorMessage = 'Please log in to post products.';
+        } else if (error.response?.data) {
+          errorMessage = typeof error.response.data === 'string'
+            ? error.response.data
+            : JSON.stringify(error.response.data);
+        }
+      } else if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      Alert.alert('Error', errorMessage);
     } finally {
       setIsLoading(false);
       setUploadProgress(0);
@@ -215,7 +244,7 @@ export default function PostScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Create a New Listing</Text>
       </View>
-      
+
       {isLoading && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingContainer}>
@@ -241,8 +270,8 @@ export default function PostScreen() {
           {images.map((uri, index) => (
             <View key={index} style={styles.imageContainer}>
               <Image source={{ uri }} style={styles.image} />
-              <TouchableOpacity 
-                style={styles.removeImageButton} 
+              <TouchableOpacity
+                style={styles.removeImageButton}
                 onPress={() => removeImage(index)}
               >
                 <Text style={styles.removeImageText}>×</Text>
@@ -349,8 +378,8 @@ export default function PostScreen() {
       </ScrollView>
 
       {/* Floating Submit Button */}
-      <TouchableOpacity 
-        style={styles.floatingButton} 
+      <TouchableOpacity
+        style={styles.floatingButton}
         onPress={handlePost}
         disabled={isLoading}
       >
@@ -359,28 +388,34 @@ export default function PostScreen() {
 
       {/* Category Modal */}
       <Modal visible={categoryModalVisible} transparent={true} animationType="fade">
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
+        <TouchableOpacity
+          style={styles.modalOverlay}
           activeOpacity={1}
           onPress={() => setCategoryModalVisible(false)}
         >
           <View style={styles.modalContent}>
             <FlatList
               data={categories}
-              keyExtractor={(item) => item}
+              keyExtractor={(item) => item.id.toString()}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[
                     styles.modalItem,
-                    selectedCategory === item && styles.modalItemSelected
+                    selectedCategory === item.name && styles.modalItemSelected
                   ]}
                   onPress={() => {
-                    setSelectedCategory(item);
+                    setSelectedCategory(item.name);
+                    setSelectedCategoryObj(item);
                     setCategoryModalVisible(false);
                   }}
                 >
-                  <Text style={styles.modalText}>{item}</Text>
-                  {selectedCategory === item && (
+                  <Text style={[
+                    styles.modalText,
+                    selectedCategory === item.name && { color: COLORS.primary }
+                  ]}>
+                    {item.name}
+                  </Text>
+                  {selectedCategory === item.name && (
                     <View style={styles.selectedIndicator} />
                   )}
                 </TouchableOpacity>
@@ -392,8 +427,8 @@ export default function PostScreen() {
 
       {/* Condition Modal */}
       <Modal visible={conditionModalVisible} transparent={true} animationType="fade">
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
+        <TouchableOpacity
+          style={styles.modalOverlay}
           activeOpacity={1}
           onPress={() => setConditionModalVisible(false)}
         >
@@ -674,6 +709,22 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     elevation: 4,
+  },
+  categoryItem: {
+    padding: 12,
+    marginVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#f5f5f5',
+  },
+  selectedCategoryItem: {
+    backgroundColor: '#6C63FF',
+  },
+  categoryText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  selectedCategoryText: {
+    color: '#fff',
   },
   loadingText: {
     marginTop: 10,

@@ -21,7 +21,8 @@ export default function ProductDetailScreen() {
   const scrollY = useSharedValue(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
-  const product = getProductById(id as string);
+   const productId = Array.isArray(id) ? id[0] : id || '';
+  const product = getProductById(productId);
   const isFavorite = product ? favoriteProducts.includes(product.id) : false;
 
   if (!product) {

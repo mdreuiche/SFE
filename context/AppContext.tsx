@@ -5,8 +5,9 @@ import { Product, User } from '@/types';
 type AppContextType = {
   user: User | null;
   isAuthenticated: boolean;
+  authToken: string | null;
   favoriteProducts: string[];
-  login: () => void;
+  login: (token: string) => void;
   logout: () => void;
   toggleFavorite: (productId: string) => void;
   getProductById: (id: string) => Product | undefined;
@@ -16,6 +17,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(mockUser);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [favoriteProducts, setFavoriteProducts] = useState<string[]>(
     mockProducts
       .filter(product => product.isFavorite)
@@ -24,22 +26,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = !!user;
 
-  const login = () => {
+  const login = (token: string) => {
     setUser(mockUser);
+    setAuthToken(token);
   };
 
   const logout = () => {
     setUser(null);
+    setAuthToken(null);
   };
 
   const toggleFavorite = (productId: string) => {
-    setFavoriteProducts(prevFavorites => {
-      if (prevFavorites.includes(productId)) {
-        return prevFavorites.filter(id => id !== productId);
-      } else {
-        return [...prevFavorites, productId];
-      }
-    });
+    setFavoriteProducts(prevFavorites =>
+      prevFavorites.includes(productId)
+        ? prevFavorites.filter(id => id !== productId)
+        : [...prevFavorites, productId]
+    );
   };
 
   const getProductById = (id: string) => {
@@ -51,6 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isAuthenticated,
+        authToken,
         favoriteProducts,
         login,
         logout,

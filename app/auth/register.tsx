@@ -11,6 +11,7 @@ import axios from 'axios';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+
 export default function RegisterScreen() {
   const router = useRouter();
   const { login } = useApp();
@@ -39,7 +40,7 @@ export default function RegisterScreen() {
     }
 
     try {
-      const { data } = await axios.post('http://127.0.0.1:8000/app/register/', {
+      const { data } = await axios.post('http://192.168.0.108:8000/app/register/', {
         fullname: name,
         email,
         phone,
@@ -49,11 +50,11 @@ export default function RegisterScreen() {
 
       setSuccessMessage('Inscription réussie ! Redirection...');
       
-      await AsyncStorage.setItem('authToken', data.token);
+      await AsyncStorage.setItem('access_token', data.access_token);
       login(data.token);
 
       setTimeout(() => {
-        router.push('/auth/login');
+        router.push('/');
       }, 2000);
 
     } catch (error) {
@@ -230,6 +231,7 @@ export default function RegisterScreen() {
       <Text style={styles.terms}>
         By continuing, you agree to our <Text style={styles.link}>Terms of Service</Text> and <Text style={styles.link}>Privacy Policy</Text>
       </Text>
+      
     </SafeAreaView>
   );
 }
@@ -341,7 +343,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg,
   },
   successText: {
-    color: theme.colors.successLight,
+    color: theme.colors.black,
     textAlign: 'center',
     fontFamily: 'Inter-Medium',
   },

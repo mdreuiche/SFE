@@ -13,6 +13,7 @@ type ButtonProps = {
   icon?: React.ReactNode;
   style?: ViewStyle;
   textStyle?: TextStyle;
+  gradient?: string[];
 };
 
 export default function Button({

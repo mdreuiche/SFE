@@ -11,22 +11,18 @@ import Animated, { FadeIn, SlideInUp, useAnimatedStyle, useSharedValue, withSpri
 import { MessageSquareX, Search, Filter, Bell, X, Loader } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-// Enhanced theme colors
+// Enhanced blue colors from your theme
 const enhancedColors = {
-  primary: '#7EC8E3', // Indigo
-  secondary: '#10B981', // Emerald
-  accent: '#8B5CF6', // Violet
-  success: '#22C55E', // Green
-  warning: '#F59E0B', // Amber
-  error: '#EF4444', // Red
+  primary: theme.colors.primary,
   background: {
-    light: '#F9FAFB',
-    dark: '#1F2937',
+    light: theme.colors.white,
+    dark: theme.colors.gray[900],
   },
   gradient: {
-    primary: ['#4F46E5', '#6366F1', '#818CF8'],
-    accent: ['#8B5CF6', '#A78BFA', '#C4B5FD'],
+    primary: [theme.colors.primary, theme.colors.secondary],
+    accent: [theme.colors.accent, '#4FC3F7'],
   },
+  error: theme.colors.error,
 };
 
 export default function MessagesScreen() {
@@ -44,7 +40,6 @@ export default function MessagesScreen() {
   const searchBarOpacity = useSharedValue(0);
 
   useEffect(() => {
-    // Simulate loading
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1000);
@@ -53,7 +48,6 @@ export default function MessagesScreen() {
   }, []);
 
   useEffect(() => {
-    // Filter conversations based on search query
     if (searchQuery) {
       const filtered = mockConversations.filter(
         conv =>
@@ -71,7 +65,7 @@ export default function MessagesScreen() {
   };
 
   const navigateToNewMessage = () => {
-    console.log('Navigate to new message screen');
+    router.push('/');
   };
 
   const handleSearch = () => {
@@ -96,7 +90,7 @@ export default function MessagesScreen() {
     };
   });
 
-  const filterConversations = (filterType: React.SetStateAction<string>) => {
+  const filterConversations = (filterType: string) => {
     setActiveFilter(filterType);
 
     switch (filterType) {
@@ -105,7 +99,7 @@ export default function MessagesScreen() {
         break;
       case 'recent':
         setFilteredConversations([...mockConversations].sort((a, b) =>
-          new Date(b.timestamp) - new Date(a.timestamp)
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
         ));
         break;
       default:
@@ -117,7 +111,6 @@ export default function MessagesScreen() {
     <Animated.View style={[styles.header, headerAnimatedStyle]}>
       <View style={styles.headerTopRow}>
         <Text style={styles.title}>Messages</Text>
-
         <View style={styles.headerIcons}>
           <TouchableOpacity
             style={styles.iconButton}
@@ -129,11 +122,9 @@ export default function MessagesScreen() {
               <Search size={22} color={theme.colors.gray[700]} />
             )}
           </TouchableOpacity>
-
           <TouchableOpacity style={styles.iconButton}>
             <Filter size={22} color={theme.colors.gray[700]} />
           </TouchableOpacity>
-
           <TouchableOpacity style={styles.iconButton}>
             <View>
               <Bell size={22} color={theme.colors.gray[700]} />
@@ -152,7 +143,8 @@ export default function MessagesScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholderTextColor={theme.colors.gray[400]}
-            autoFocus={searchFocused}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
           />
           {searchQuery !== '' && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
@@ -167,33 +159,17 @@ export default function MessagesScreen() {
   const renderFilters = () => (
     <View style={styles.filtersContainer}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScrollContent}>
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === 'all' && styles.activeFilterChip]}
-          onPress={() => filterConversations('all')}
-        >
-          <Text style={[styles.filterChipText, activeFilter === 'all' && styles.activeFilterChipText]}>All</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === 'unread' && styles.activeFilterChip]}
-          onPress={() => filterConversations('unread')}
-        >
-          <Text style={[styles.filterChipText, activeFilter === 'unread' && styles.activeFilterChipText]}>Unread</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === 'recent' && styles.activeFilterChip]}
-          onPress={() => filterConversations('recent')}
-        >
-          <Text style={[styles.filterChipText, activeFilter === 'recent' && styles.activeFilterChipText]}>Recent</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === 'archived' && styles.activeFilterChip]}
-          onPress={() => filterConversations('archived')}
-        >
-          <Text style={[styles.filterChipText, activeFilter === 'archived' && styles.activeFilterChipText]}>Archived</Text>
-        </TouchableOpacity>
+        {['all', 'unread', 'recent', 'archived'].map((filter) => (
+          <TouchableOpacity
+            key={filter}
+            style={[styles.filterChip, activeFilter === filter && styles.activeFilterChip]}
+            onPress={() => filterConversations(filter)}
+          >
+            <Text style={[styles.filterChipText, activeFilter === filter && styles.activeFilterChipText]}>
+              {filter.charAt(0).toUpperCase() + filter.slice(1)}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </ScrollView>
     </View>
   );
@@ -216,21 +192,16 @@ export default function MessagesScreen() {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         {renderHeader()}
-
         <Animated.View entering={FadeIn.duration(400)} style={styles.authContainer}>
-          <LinearGradient colors={enhancedColors.gradient.accent} style={styles.iconGradient}>
+          <LinearGradient colors={enhancedColors.gradient.accent as [string, string]} style={styles.iconGradient}>
             <MessageSquareX size={40} color="#fff" />
           </LinearGradient>
-
           <Text style={styles.authTitle}>No messages yet</Text>
           <Text style={styles.authText}>
             Log in to view your messages and communicate with sellers
           </Text>
-
           <LinearGradient
-            colors={enhancedColors.gradient.primary}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+            colors={enhancedColors.gradient.primary as [string, string]}
             style={styles.gradientButton}
           >
             <Button
@@ -253,7 +224,6 @@ export default function MessagesScreen() {
       {filteredConversations.length > 0 ? (
         <>
           {renderFilters()}
-
           <FlatList
             data={filteredConversations}
             renderItem={({ item, index }) => (
@@ -265,28 +235,23 @@ export default function MessagesScreen() {
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           />
-
           <TouchableOpacity style={styles.fabButton} onPress={navigateToNewMessage}>
-            <LinearGradient colors={enhancedColors.gradient.primary} style={styles.fabGradient}>
+            <LinearGradient colors={enhancedColors.gradient.primary as [string, string]} style={styles.fabGradient}>
               <Text style={styles.fabIcon}>+</Text>
             </LinearGradient>
           </TouchableOpacity>
         </>
       ) : (
         <Animated.View entering={FadeIn.duration(400)} style={styles.emptyContainer}>
-          <LinearGradient colors={enhancedColors.gradient.accent} style={styles.iconGradient}>
+          <LinearGradient colors={enhancedColors.gradient.accent as [string, string]} style={styles.iconGradient}>
             <MessageSquareX size={40} color="#fff" />
           </LinearGradient>
-
-          <Text style={styles.emptyTitle}>No messages yet</Text>
+          <Text style={styles.emptyTitle}>No messages found</Text>
           <Text style={styles.emptyText}>
             When you start conversations with sellers, they'll appear here
           </Text>
-
           <LinearGradient
-            colors={enhancedColors.gradient.primary}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+            colors={enhancedColors.gradient.primary as [string, string]}
             style={styles.gradientButton}
           >
             <Button
@@ -306,7 +271,7 @@ export default function MessagesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: enhancedColors.background.light,
+    backgroundColor: theme.colors.white,
   },
   header: {
     paddingHorizontal: theme.spacing.lg,
@@ -334,7 +299,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'Poppins-Bold',
     fontSize: theme.fontSize.xl,
-    color: enhancedColors.background.dark,
+    color: theme.colors.black,
   },
   searchContainer: {
     marginTop: theme.spacing.md,
@@ -378,7 +343,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: theme.fontSize.lg,
-    color: enhancedColors.background.dark,
+    color: theme.colors.black,
     marginTop: theme.spacing.lg,
     marginBottom: theme.spacing.md,
   },
@@ -399,7 +364,7 @@ const styles = StyleSheet.create({
   authTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: theme.fontSize.lg,
-    color: enhancedColors.primary,
+    color: theme.colors.primary,
     marginTop: theme.spacing.lg,
     marginBottom: theme.spacing.md,
   },
@@ -422,7 +387,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   authButtonText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontFamily: 'Poppins-SemiBold',
   },
   newMessageButton: {
@@ -431,7 +396,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   newMessageButtonText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontFamily: 'Poppins-SemiBold',
   },
   fabButton: {
@@ -439,7 +404,7 @@ const styles = StyleSheet.create({
     bottom: 20,
     right: 20,
     elevation: 5,
-    shadowColor: enhancedColors.primary,
+    shadowColor: theme.colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 3,
@@ -453,7 +418,7 @@ const styles = StyleSheet.create({
   },
   fabIcon: {
     fontSize: 30,
-    color: '#fff',
+    color: theme.colors.white,
     fontWeight: 'bold',
   },
   loadingContainer: {
@@ -479,7 +444,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: enhancedColors.error,
+    backgroundColor: theme.colors.error,
   },
   filtersContainer: {
     paddingVertical: theme.spacing.md,
@@ -490,17 +455,15 @@ const styles = StyleSheet.create({
   filtersScrollContent: {
     paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.sm,
-    flexDirection: 'row',
   },
   filterChip: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: 20,
     backgroundColor: theme.colors.gray[100],
-    marginRight: theme.spacing.sm,
   },
   activeFilterChip: {
-    backgroundColor: enhancedColors.accent,
+    backgroundColor: theme.colors.primary,
   },
   filterChipText: {
     fontFamily: 'Inter-Medium',

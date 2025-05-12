@@ -121,19 +121,19 @@ export default function ProfileScreen() {
               end={{ x: 1, y: 1 }}
             >
               <Image
-                source={{ uri: user.avatar || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
+                source={{ uri: user?.avatar || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
                 style={styles.avatar}
                 contentFit="cover"
               />
             </LinearGradient>
 
             <View style={styles.profileInfo}>
-              <Text style={styles.userName}>{user.name}</Text>
+              <Text style={styles.userName}>{user?.name}</Text>
               <Text style={styles.memberSince}>Member since 2023</Text>
               <View style={styles.ratingContainer}>
                 <View style={styles.ratingBadge}>
                   <Star size={14} color={theme.colors.white} fill={theme.colors.white} />
-                  <Text style={styles.ratingText}>{user.rating || '4.8'}</Text>
+                  <Text style={styles.ratingText}>{user?.rating || '4.8'}</Text>
                 </View>
                
               </View>
@@ -290,7 +290,7 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/payments');
+              router.push('/profiles/payments');
             }}
           >
             <View style={styles.menuIcon}>

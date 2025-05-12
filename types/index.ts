@@ -8,13 +8,18 @@ export type User = {
   joinedDate: string;
   rating?: number;
 };
-
+export interface ProductImage {
+  url: string;
+  id: number;
+  image: string;
+  product: number;
+}
 export type Product = {
   id: string;
   title: string;
   description: string;
   price: number;
-  images: string[];
+  images: ProductImage[];
   category: string;
   condition: 'new' | 'like-new' | 'good' | 'fair' | 'poor';
   location: string;
@@ -29,7 +34,7 @@ export type Product = {
 };
 
 export type Category = {
-  id: string;
+  id: number;
   name: string;
   color: string;
   gradient: string[];
@@ -49,6 +54,9 @@ export type Message = {
 };
 
 export type Conversation = {
+  name: any;
+  unread: unknown;
+  timestamp: string | number | Date;
   id: string;
   participantId: string;
   participantName: string;

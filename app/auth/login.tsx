@@ -20,14 +20,14 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     try {
-      const { data } = await axios.post('http://127.0.0.1:8000/app/login/', {
+      const { data } = await axios.post('http://192.168.0.108:8000/app/login/', {
         email,
         password,
       });
   
-      await AsyncStorage.setItem('authToken', data.token);
+      await AsyncStorage.setItem('access_token', data.access_token);
       login(data.token);
-      router.back();
+      router.replace('/');
     } catch (error) {
       console.error('Login error:', error);
     

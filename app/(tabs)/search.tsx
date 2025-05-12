@@ -6,46 +6,70 @@ import {
   TextInput, 
   FlatList, 
   TouchableOpacity, 
-  Image 
+  Image,
+  ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search as SearchIcon, X, Tag, MapPin, Gift } from 'lucide-react-native';
-import { mockProducts, mockCategories } from '@/data/mockData';
 import { Product, Category } from '@/types';
-
-// Palette de couleurs modernes
-const COLORS = {
-  primary: '#FF6F61',        // Light Blue (Main Accent)
-  secondary: '#83C5BE',      // Soft Teal
-  accent: '#FFBE0B',         // Warm Yellow
-  dark: '#1E3A8A',           // Deep Blue for contrast
-  light: '#FFFFFF',          // White
-  lightGray: '#F1F5F9',      // Very Light Gray
-  midGray: '#CBD5E1',        // Mid Gray
-  textDark: '#1F2937',       // Dark Text
-  textLight: '#64748B',      // Light Gray Text
-};
-
+import { theme } from '@/constants/theme';
+import api from '../api';
+import { useDebounce } from '../../hooks/useDebounce'; // Optional debounce hook
 
 export default function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [isSearchActive, setIsSearchActive] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Optional: Debounce search queries to reduce API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
-  // Filtrer les produits en fonction de la recherche et de la catégorie
+  // Fetch categories on mount
   useEffect(() => {
-    const filtered = mockProducts.filter(product => {
-      const matchesQuery = searchQuery
-        ? product.title.toLowerCase().includes(searchQuery.toLowerCase())
-        : true;
-      const matchesCategory = selectedCategory
-        ? product.category === selectedCategory.name
-        : true;
-      return matchesQuery && matchesCategory;
-    });
-    setSearchResults(filtered);
-  }, [searchQuery, selectedCategory]);
+    const fetchCategories = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get<Category[]>('/categories/');
+        setCategories(response.data);
+      } catch (err) {
+        setError('Failed to load categories');
+        console.error('Error fetching categories:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  // Fetch products based on search and category filters
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Build query parameters
+        const params = new URLSearchParams();
+        if (debouncedSearchQuery) params.append('search', debouncedSearchQuery);
+        if (selectedCategory) params.append('category', selectedCategory.id.toString());
+        
+        const response = await api.get<Product[]>(`/products/?${params.toString()}`);
+        setSearchResults(response.data);
+      } catch (err) {
+        setError('Failed to load products');
+        console.error('Error fetching products:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, [debouncedSearchQuery, selectedCategory]);
 
   const clearSearch = () => {
     setSearchQuery('');
@@ -56,15 +80,41 @@ export default function SearchScreen() {
     setSelectedCategory(prev => (prev?.id === category.id ? null : category));
   };
 
+  if (loading && !searchResults.length && !categories.length) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity 
+          style={styles.retryButton}
+          onPress={() => {
+            setSearchQuery('');
+            setSelectedCategory(null);
+            setError(null);
+          }}
+        >
+          <Text style={styles.retryButtonText}>Try Again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* Barre de recherche */}
+      {/* Search Bar */}
       <View style={styles.searchBar}>
-        <SearchIcon size={20} color={COLORS.primary} style={styles.searchIcon} />
+        <SearchIcon size={20} color={theme.colors.primary} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Rechercher des objets..."
-          placeholderTextColor={COLORS.textLight}
+          placeholder="Search for items..."
+          placeholderTextColor={theme.colors.gray[500]}
           value={searchQuery}
           onChangeText={(text) => {
             setSearchQuery(text);
@@ -74,61 +124,73 @@ export default function SearchScreen() {
         />
         {isSearchActive && (
           <TouchableOpacity onPress={clearSearch} style={styles.clearButton}>
-            <X size={20} color={COLORS.textLight} />
+            <X size={20} color={theme.colors.gray[500]} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Catégories */}
+      {/* Categories */}
       <View style={styles.categoryContainer}>
-        <Text style={styles.categoryTitle}>Catégories</Text>
-        <FlatList
-          horizontal
-          data={mockCategories}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                styles.categoryBadge,
-                selectedCategory?.id === item.id && styles.categoryBadgeSelected,
-              ]}
-              onPress={() => handleCategoryPress(item)}
-            >
-              <Tag size={16} color={selectedCategory?.id === item.id ? COLORS.light : COLORS.primary} />
-              <Text
+        <Text style={styles.categoryTitle}>Categories</Text>
+        {loading && !categories.length ? (
+          <ActivityIndicator color={theme.colors.primary} />
+        ) : (
+          <FlatList
+            horizontal
+            data={categories}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => (
+              <TouchableOpacity
                 style={[
-                  styles.categoryBadgeText,
-                  selectedCategory?.id === item.id && styles.categoryBadgeTextSelected,
+                  styles.categoryBadge,
+                  selectedCategory?.id === item.id && styles.categoryBadgeSelected,
                 ]}
+                onPress={() => handleCategoryPress(item)}
               >
-                {item.name}
-              </Text>
-            </TouchableOpacity>
-          )}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryList}
-        />
+                <Tag size={16} color={selectedCategory?.id === item.id ? theme.colors.white : theme.colors.primary} />
+                <Text
+                  style={[
+                    styles.categoryBadgeText,
+                    selectedCategory?.id === item.id && styles.categoryBadgeTextSelected,
+                  ]}
+                >
+                  {item.name}
+                </Text>
+              </TouchableOpacity>
+            )}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryList}
+          />
+        )}
       </View>
 
-      {/* Résultats de recherche */}
+      {/* Search Results */}
       <View style={styles.resultsContainer}>
-        {searchResults.length > 0 ? (
+        {loading && searchResults.length === 0 ? (
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        ) : searchResults.length > 0 ? (
           <FlatList
             data={searchResults}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
               <View style={styles.card}>
-                <Image source={{ uri: item.images[0] }} style={styles.cardImage} />
+                <Image 
+                  source={{ uri: item.images[0]?.url || 'https://via.placeholder.com/150' }} 
+                  style={styles.cardImage} 
+                />
                 <View style={styles.cardContent}>
                   <Text style={styles.cardTitle}>{item.title}</Text>
                   <View style={styles.cardDetails}>
-                    <MapPin size={14} color={COLORS.textLight} />
+                    <MapPin size={14} color={theme.colors.gray[600]} />
                     <Text style={styles.cardLocation}>{item.location}</Text>
                   </View>
-                  <View style={styles.cardBadge}>
-                    <Gift size={14} color={COLORS.light} />
+                  <View style={[
+                    styles.cardBadge,
+                    { backgroundColor: item.isFree ? theme.colors.success : theme.colors.accent }
+                  ]}>
+                    <Gift size={14} color={theme.colors.white} />
                     <Text style={styles.cardBadgeText}>
-                      {item.isFree ? 'Gratuit' : 'Échange'}
+                      {item.isFree ? 'Free' : 'Exchange'}
                     </Text>
                   </View>
                 </View>
@@ -137,9 +199,9 @@ export default function SearchScreen() {
           />
         ) : (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>Aucun résultat trouvé</Text>
+            <Text style={styles.emptyTitle}>No results found</Text>
             <Text style={styles.emptyText}>
-              Essayez d'ajuster votre recherche ou vos filtres pour trouver ce que vous cherchez.
+              Try adjusting your search or filters to find what you're looking for.
             </Text>
           </View>
         )}
@@ -151,133 +213,162 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: theme.colors.gray[100],
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.light,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    margin: 16,
-    shadowColor: COLORS.dark,
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    margin: theme.spacing.lg,
+    ...theme.shadow.small,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   searchInput: {
     flex: 1,
     height: 40,
-    fontSize: 16,
-    color: COLORS.textDark,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.gray[900],
+    fontFamily: 'Inter-Regular',
   },
   clearButton: {
-    padding: 4,
+    padding: theme.spacing.xs,
   },
   categoryContainer: {
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   categoryTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-    marginHorizontal: 16,
-    marginBottom: 8,
+    fontSize: theme.fontSize.lg,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginHorizontal: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+    fontFamily: 'Inter-SemiBold',
   },
   categoryList: {
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.lg,
   },
   categoryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.midGray,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.round,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    marginRight: theme.spacing.sm,
   },
   categoryBadgeSelected: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.colors.primary,
   },
   categoryBadgeText: {
-    fontSize: 14,
-    color: COLORS.textDark,
-    marginLeft: 6,
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.gray[800],
+    marginLeft: theme.spacing.sm,
+    fontFamily: 'Inter-Medium',
   },
   categoryBadgeTextSelected: {
-    color: COLORS.light,
+    color: theme.colors.white,
   },
   resultsContainer: {
     flex: 1,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
   },
   card: {
-    backgroundColor: COLORS.light,
-    borderRadius: 8,
-    marginBottom: 16,
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.lg,
     overflow: 'hidden',
-    shadowColor: COLORS.dark,
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...theme.shadow.small,
   },
   cardImage: {
     width: '100%',
     height: 150,
+    resizeMode: 'cover',
   },
   cardContent: {
-    padding: 12,
+    padding: theme.spacing.md,
   },
   cardTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-    marginBottom: 4,
+    fontSize: theme.fontSize.md,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginBottom: theme.spacing.xs,
+    fontFamily: 'Inter-SemiBold',
   },
   cardDetails: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   cardLocation: {
-    fontSize: 14,
-    color: COLORS.textLight,
-    marginLeft: 4,
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.gray[600],
+    marginLeft: theme.spacing.xs,
+    fontFamily: 'Inter-Regular',
   },
   cardBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.accent,
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: theme.borderRadius.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
     alignSelf: 'flex-start',
   },
   cardBadgeText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.light,
-    marginLeft: 4,
+    fontSize: theme.fontSize.xs,
+    fontWeight: '600',
+    color: theme.colors.white,
+    marginLeft: theme.spacing.xs,
+    fontFamily: 'Inter-SemiBold',
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: theme.spacing.xl,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-    marginBottom: 8,
+    fontSize: theme.fontSize.lg,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginBottom: theme.spacing.sm,
+    fontFamily: 'Inter-SemiBold',
   },
   emptyText: {
-    fontSize: 14,
-    color: COLORS.textLight,
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.gray[600],
     textAlign: 'center',
+    fontFamily: 'Inter-Regular',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    fontSize: 16,
+    color: theme.colors.error,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  retryButton: {
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 5,
+  },
+  retryButtonText: {
+    color: theme.colors.white,
+    fontWeight: 'bold',
   },
 });

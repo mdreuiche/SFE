@@ -1,5 +1,15 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, ScrollView, Animated, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Animated,
+  TouchableOpacity,
+  Dimensions,
+  ActivityIndicator,
+  RefreshControl
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, Bell, ChevronRight, MapPin, Sliders } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -7,9 +17,9 @@ import { theme } from '@/constants/theme';
 import ProductCard from '@/components/ProductCard';
 import CategoryItem from '@/components/CategoryItem';
 import Button from '@/components/Button';
-import { mockProducts, mockCategories } from '@/data/mockData';
-import { Category } from '@/types';
 import { useApp } from '@/context/AppContext';
+import api from '../api';
+import { Category, Product } from '@/types';
 
 const { width } = Dimensions.get('window');
 const HEADER_HEIGHT = 100;
@@ -18,53 +28,134 @@ const HEADER_EXPANDED_HEIGHT = 100;
 export default function HomeScreen() {
   const router = useRouter();
   const { isAuthenticated, user } = useApp();
+
+  // State management with proper types
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [recentProducts, setRecentProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  // Animation ref for scroll effects
   const scrollY = useRef(new Animated.Value(0)).current;
-  
-  // Animated header height
+
+  // Update the fetchData function in your HomeScreen component
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Fetch categories and products with query parameters
+      const [categoriesResponse, featuredResponse, recentResponse] = await Promise.all([
+        api.get<Category[]>('/categories/'),
+        api.get<Product[]>('/products/?featured=true'),
+        api.get<Product[]>('/products/?recent=true')
+      ]);
+
+      setCategories(categoriesResponse.data);
+      setFeaturedProducts(featuredResponse.data);
+      setRecentProducts(recentResponse.data);
+
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load data';
+      setError(errorMessage);
+      console.error('Error fetching data:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  // Update the fetchCategoryProducts function
+  const fetchCategoryProducts = async (categoryId: number) => {
+    try {
+      setLoading(true);
+      // Changed to use the main products endpoint with category filter
+      const response = await api.get<Product[]>(`/products/?categorie=${categoryId}`);
+      setRecentProducts(response.data);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load category products';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Initial data load
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+
+
+  // Handle pull-to-refresh
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchData();
+  };
+
+  // Handle category selection
+  const handleCategoryPress = (category: Category) => {
+    if (selectedCategory?.id === category.id) {
+      // Deselect category and show all recent products
+      setSelectedCategory(null);
+      fetchData();
+    } else {
+      // Select category and filter products
+      setSelectedCategory(category);
+      fetchCategoryProducts(category.id);
+    }
+  };
+
+  // Navigation handlers
+  const navigateToSearch = () => router.push('/search');
+  const navigateToAuth = () => router.push('/auth/login');
+  //const navigateToCategory = () => router.push('/(tabs)/categories');
+
+  // Header animation interpolations
   const headerHeight = scrollY.interpolate({
     inputRange: [0, HEADER_EXPANDED_HEIGHT - HEADER_HEIGHT],
     outputRange: [HEADER_EXPANDED_HEIGHT, HEADER_HEIGHT],
     extrapolate: 'clamp',
   });
-  
-  // Animated header opacity
+
   const headerOpacity = scrollY.interpolate({
     inputRange: [0, HEADER_EXPANDED_HEIGHT - HEADER_HEIGHT],
     outputRange: [1, 0.8],
     extrapolate: 'clamp',
   });
 
-  const featuredProducts = mockProducts.slice(0, 2);
-  const recentProducts = mockProducts.filter(product => {
-    if (selectedCategory) {
-      return product.category === selectedCategory.name;
-    }
-    return true;
-  });
+  // Loading state
+  if (loading && !refreshing) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
 
-  const handleCategoryPress = (category: Category) => {
-    if (selectedCategory?.id === category.id) {
-      setSelectedCategory(null);
-    } else {
-      setSelectedCategory(category);
-    }
-  };
-
-  const navigateToSearch = () => {
-    router.push('/search');
-  };
-
-  const navigateToAuth = () => {
-    router.push('/auth/login');
-  };
+  // Error state
+  if (error) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Button
+          title="Retry"
+          onPress={fetchData}
+          style={styles.retryButton}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       {/* Animated Header Background */}
       <Animated.View style={[
         styles.headerBackground,
-        { 
+        {
           height: headerHeight,
           opacity: headerOpacity
         }
@@ -73,8 +164,8 @@ export default function HomeScreen() {
       </Animated.View>
 
       <SafeAreaView edges={['top']} style={styles.safeArea}>
-        {/* Main Content */}
-        <Animated.ScrollView 
+        {/* Main Scrollable Content */}
+        <Animated.ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           onScroll={Animated.event(
@@ -82,39 +173,49 @@ export default function HomeScreen() {
             { useNativeDriver: false }
           )}
           scrollEventThrottle={16}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[theme.colors.primary]}
+              tintColor={theme.colors.primary}
+            />
+          }
         >
+          {/* Spacer for animated header */}
           <View style={styles.spacer} />
-          
-          {/* Header Content */}
+
+          {/* Header Content with Greeting */}
           <View style={styles.header}>
             <View>
               <Text style={styles.greeting}>
-                {isAuthenticated ? `Welcome back, ${user?.name.split(' ')[0]}! ` : 'Discover amazing finds 👋'}
+                {isAuthenticated ? `Welcome back, ${user?.name.split(' ')[0]}! ` : 'Discover amazing finds'}
               </Text>
               <View style={styles.locationContainer}>
                 <MapPin size={16} color={theme.colors.primary} />
-                <Text style={styles.locationText}>San Francisco, CA</Text>
+                <Text style={styles.locationText}>Here you will find what you need</Text>
               </View>
             </View>
-            
+
+            {/* Notification or Sign In Button */}
             {isAuthenticated ? (
               <TouchableOpacity style={styles.notificationButton}>
                 <View style={styles.notificationBadge} />
                 <Bell size={24} color={theme.colors.white} />
               </TouchableOpacity>
             ) : (
-              <Button 
-                title="Sign In" 
-                variant="primary" 
-                size="small" 
+              <Button
+                title="Sign In"
+                variant="primary"
+                size="small"
                 onPress={navigateToAuth}
                 style={styles.authButton}
               />
             )}
           </View>
-          
+
           {/* Search Bar */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.searchContainer}
             activeOpacity={0.9}
             onPress={navigateToSearch}
@@ -127,36 +228,40 @@ export default function HomeScreen() {
               <Sliders size={18} color={theme.colors.white} />
             </View>
           </TouchableOpacity>
-          
+
           {/* Categories Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Categories</Text>
-              <TouchableOpacity style={styles.seeAllButton}>
+              <TouchableOpacity
+                style={styles.seeAllButton}
+              // onPress={navigateToCategory}
+              >
                 <Text style={styles.seeAllText}>See all</Text>
                 <ChevronRight size={16} color={theme.colors.primary} />
               </TouchableOpacity>
             </View>
-            
-            <ScrollView 
-              horizontal 
+
+            {/* Horizontal Categories List */}
+            <ScrollView
+              horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoriesContainer}
             >
-              {mockCategories.map((category, index) => (
-                <CategoryItem 
+              {categories.map((category, index) => (
+                <CategoryItem
                   key={category.id}
                   category={category}
                   isSelected={selectedCategory?.id === category.id}
-                  onPress={handleCategoryPress}
+                  onPress={() => handleCategoryPress(category)}
                   isFirst={index === 0}
-                  isLast={index === mockCategories.length - 1}
+                  isLast={index === categories.length - 1}
                 />
               ))}
             </ScrollView>
           </View>
-          
-          {/* Featured Items */}
+
+          {/* Featured Products Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Featured Items</Text>
@@ -165,27 +270,28 @@ export default function HomeScreen() {
                 <ChevronRight size={16} color={theme.colors.primary} />
               </TouchableOpacity>
             </View>
-            
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.horizontalScroll}
-            >
-              {featuredProducts.map((product, index) => (
-                <ProductCard 
-                  key={product.id}
-                  product={product}
-                  featured
-                  style={[
-                    styles.featuredCard,
-                    index === featuredProducts.length - 1 && styles.lastFeaturedCard
-                  ]}
-                />
-              ))}
-            </ScrollView>
+
+            {featuredProducts.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalScroll}
+              >
+                {featuredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    featured
+                    style={styles.featuredCard}
+                  />
+                ))}
+              </ScrollView>
+            ) : (
+              <Text style={styles.emptyText}>No featured products available</Text>
+            )}
           </View>
-          
-          {/* Recent Items */}
+
+          {/* Recent or Category Products Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
@@ -196,25 +302,32 @@ export default function HomeScreen() {
                 <ChevronRight size={16} color={theme.colors.primary} />
               </TouchableOpacity>
             </View>
-            
-            <View style={styles.gridContainer}>
-              {recentProducts.slice(0, 4).map((product, index) => (
-                <ProductCard 
-                  key={product.id}
-                  product={product}
-                  style={[
-                    styles.gridItem,
-                    index % 2 === 0 ? styles.gridItemLeft : styles.gridItemRight
-                  ]}
-                />
-              ))}
-            </View>
+
+            {recentProducts.length > 0 ? (
+              <View style={styles.gridContainer}>
+                {recentProducts.slice(0, 4).map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    style={[
+                      styles.gridItem,
+                      index % 2 === 0 ? styles.gridItemLeft : styles.gridItemRight
+                    ]}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.emptyText}>
+                {selectedCategory ? `No products in ${selectedCategory.name}` : 'No recent products'}
+              </Text>
+            )}
           </View>
         </Animated.ScrollView>
       </SafeAreaView>
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
@@ -290,7 +403,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   authButton: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.black,
     borderWidth: 0,
   },
   searchContainer: {
@@ -388,5 +501,36 @@ const styles = StyleSheet.create({
   },
   gridItemRight: {
     marginRight: 0,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.colors.background.light,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: theme.colors.background.light,
+  },
+  errorText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 16,
+    color: theme.colors.error,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  retryButton: {
+    width: 120,
+  },
+  emptyText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 14,
+    color: theme.colors.gray[500],
+    textAlign: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
 });
