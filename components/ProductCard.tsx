@@ -16,7 +16,9 @@ import { formatCurrency, formatDate } from '@/utils/formatters';
 import { Product } from '@/types';
 import { useApp } from '@/context/AppContext';
 import { BlurView } from 'expo-blur';
+import BASE_URL2 from '../app/api';
 
+console.log(BASE_URL2);
 const { width } = Dimensions.get('window');
 const cardWidth = width / 2 - theme.spacing.lg;
 
@@ -34,27 +36,26 @@ export interface ProductCardProps {
   style?: any; // or use specific style type like ViewStyle[]
 }
 
-
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
   const { favoriteProducts, toggleFavorite } = useApp();
   const isFavorite = favoriteProducts.includes(product.id);
 
-  
-const handlePress = () => {
-  router.push({
-    pathname: `/product/${product.id}`,
-    params: { id: product.id.toString() } // Ensure id is string
-  });
-};
+  const handlePress = () => {
+    router.push({
+      pathname: '/product/[id]',
+      params: { id: product.id.toString() }, // Ensure id is string
+    });
+  };
   const handleFavoritePress = () => {
     toggleFavorite(product.id);
   };
 
-  const isNew = (Date.now() - new Date(product.postedDate).getTime()) < 1000 * 60 * 60 * 24 * 3;
+  const isNew =
+    Date.now() - new Date(product.posted_date).getTime() < 1000 * 60 * 60 * 24 * 3;
 
   const getBadgeLabel = () => {
-    if (product.views > 50 ) return '🔥 Populaire';
+    if (product.views > 50) return '🔥 Populaire';
     if (product.price > 1000) return '💎 Premium';
     if (product.discount) return '🎁 Offre spéciale';
     return null;
@@ -84,7 +85,7 @@ const handlePress = () => {
 
   useEffect(() => {
     Animated.timing(popularity, {
-      toValue: Math.min(product.views  ?? 0, 100),
+      toValue: Math.min(product.views ?? 0, 100),
       duration: 800,
       easing: Easing.out(Easing.exp),
       useNativeDriver: false,
@@ -126,18 +127,27 @@ const handlePress = () => {
           activeOpacity={0.9}
         >
           <Image
-            source={{ uri: product.images[0] }}
+            source={{
+              uri:
+                product.images && product.images.length > 0
+                  ? `${'http://192.168.1.10:8000'}${
+                      product.images[0].image
+                    }`
+                  : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
+            }}
             style={styles.image}
             contentFit="cover"
             transition={300}
           />
 
           <BlurView intensity={50} tint="light" style={styles.overlay}>
-            <Text style={styles.title} numberOfLines={1}>{product.title}</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {product.title}
+            </Text>
             <Text style={styles.price}>{formatCurrency(product.price)}</Text>
             <View style={styles.footer}>
               <Text style={styles.location}>{product.location}</Text>
-              <Text style={styles.date}>{formatDate(product.postedDate)}</Text>
+              <Text style={styles.date}>{formatDate(product.posted_date)}</Text>
             </View>
           </BlurView>
 
@@ -148,7 +158,12 @@ const handlePress = () => {
           )}
 
           {getBadgeLabel() && (
-            <Animated.View style={[styles.dynamicBadge, { transform: [{ scale: badgeScale }] }]}>
+            <Animated.View
+              style={[
+                styles.dynamicBadge,
+                { transform: [{ scale: badgeScale }] },
+              ]}
+            >
               <Text style={styles.dynamicBadgeText}>{getBadgeLabel()}</Text>
             </Animated.View>
           )}

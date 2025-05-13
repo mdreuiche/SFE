@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from 'react-native';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,13 +11,30 @@ import { LogOut, Heart, Settings, Package, Star, ShoppingBag, CircleHelp as Help
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-
+import api from '../api';
 const { width } = Dimensions.get('window');
 
 export default function ProfileScreen() {
   const { user, isAuthenticated, logout } = useApp();
   const router = useRouter();
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+
+  const [profile, setProfile] = useState<any>(null);
+  const fetchUserProfile = async () => {
+    try {
+      const response = await api.get('/profile/'); // adapte l'URL si besoin
+      setProfile(response.data);
+    } catch (error) {
+      // Gère l'erreur si besoin
+      setProfile(null);
+    }
+  };
+  
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchUserProfile();
+    }
+  }, [isAuthenticated]);
 
   const handleLogout = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -121,19 +138,19 @@ export default function ProfileScreen() {
               end={{ x: 1, y: 1 }}
             >
               <Image
-                source={{ uri: user?.avatar || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
+                source={{ uri: profile?.profile_picture || user?.profile_picture || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
                 style={styles.avatar}
                 contentFit="cover"
               />
             </LinearGradient>
 
             <View style={styles.profileInfo}>
-              <Text style={styles.userName}>{user?.name}</Text>
-              <Text style={styles.memberSince}>Member since 2023</Text>
+              <Text style={styles.userName}>{profile?.fullname || "Unknown"}</Text>
+              <Text style={styles.memberSince}>Member since {profile?.member_since || '2023'}</Text>
               <View style={styles.ratingContainer}>
                 <View style={styles.ratingBadge}>
                   <Star size={14} color={theme.colors.white} fill={theme.colors.white} />
-                  <Text style={styles.ratingText}>{user?.rating || '4.8'}</Text>
+                  <Text style={styles.ratingText}>{profile?.rating ||'0.0'}</Text>
                 </View>
                
               </View>

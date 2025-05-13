@@ -1,7 +1,9 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router'; // Ajoute cette ligne si tu utilises expo-router
 
-const BASE_URL = 'http://192.168.0.108:8000/app'; 
+const BASE_URL = 'http://192.168.1.10:8000/app'; 
+const BASE_URL2 = 'http://192.168.1.10:8000'; 
 
 // Single axios instance with interceptors
 const api = axios.create({
@@ -54,7 +56,8 @@ api.interceptors.response.use(
       } catch (refreshError) {
         console.error('Token refresh failed:', refreshError);
         await AsyncStorage.multiRemove(['access_token', 'refresh_token']);
-        // You might want to redirect to login here
+        // Redirige vers la page de login
+        router.replace('/auth/login'); // <-- Ajoute cette ligne
         return Promise.reject(refreshError);
       }
     }

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { mockUser, mockProducts } from '@/data/mockData';
 import { Product, User } from '@/types';
+import api from '../app/api';
 
 type AppContextType = {
   user: User | null;
@@ -10,7 +11,7 @@ type AppContextType = {
   login: (token: string) => void;
   logout: () => void;
   toggleFavorite: (productId: string) => void;
-  getProductById: (id: string) => Product | undefined;
+  getProductById: (id: string) => Promise<Product | undefined>;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -44,8 +45,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const getProductById = (id: string) => {
-    return mockProducts.find(product => product.id === id);
+  const getProductById = async (id: string) => {
+    try {
+      const response = await api.get(`/product/${id}`);
+      if (response.status !== 200) throw new Error('Produit introuvable');
+      return response.data;
+    } catch (error) {
+      return undefined;
+    }
   };
 
   return (

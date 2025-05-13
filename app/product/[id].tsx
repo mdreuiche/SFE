@@ -21,9 +21,31 @@ export default function ProductDetailScreen() {
   const scrollY = useSharedValue(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
-   const productId = Array.isArray(id) ? id[0] : id || '';
-  const product = getProductById(productId);
+  const productId = Array.isArray(id) ? id[0] : id || '';
+  const [product, setProduct] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      const prod = await getProductById(productId);
+      if (isMounted) {
+        setProduct(prod);
+        setLoading(false);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, [productId]);
+
   const isFavorite = product ? favoriteProducts.includes(product.id) : false;
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.errorText}>Loading...</Text>
+      </SafeAreaView>
+    );
+  }
 
   if (!product) {
     return (
@@ -117,27 +139,27 @@ export default function ProductDetailScreen() {
               setCurrentImageIndex(newIndex);
             }}
           >
-            {product.images.map((image, index) => (
-              <Image
-                key={index}
-                source={{ uri: image }}
-                style={styles.image}
-                contentFit="cover"
-              />
+           {Array.isArray(product.images) && product.images.map((imgObj: any, index: number) => (
+             <Image
+            key={index}
+              source={{ uri: `${process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.10:8000'}${imgObj.image}` }}
+             style={styles.image}
+               contentFit="cover"
+          />
             ))}
           </ScrollView>
 
           {product.images.length > 1 && (
             <View style={styles.pagination}>
-              {product.images.map((_, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={[
-                    styles.paginationDot,
-                    currentImageIndex === index && styles.paginationDotActive,
-                  ]}
-                  onPress={() => handleImageChange(index)}
-                />
+              {product.images.map((_: string, index: number) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                styles.paginationDot,
+                currentImageIndex === index && styles.paginationDotActive,
+                ]}
+                onPress={() => handleImageChange(index)}
+              />
               ))}
             </View>
           )}
@@ -151,7 +173,7 @@ export default function ProductDetailScreen() {
             <View style={styles.detailsRow}>
               <Text style={styles.condition}>{product.condition.replace('-', ' ')}</Text>
               <Text style={styles.separatorDot}>•</Text>
-              <Text style={styles.date}>{formatDate(product.postedDate)}</Text>
+              <Text style={styles.date}>{formatDate(product.posted_date)}</Text>
             </View>
           </View>
 

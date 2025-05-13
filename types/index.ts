@@ -2,14 +2,14 @@ import { ViewStyle } from "react-native";
 
 export type User = {
   id: string;
-  name: string;
+  fullname: string;
   email: string;
-  avatar: string;
-  joinedDate: string;
-  rating?: number;
+  profile_picture: string;
+  gender: string;
+  phone: string;
+  rating: string;
 };
 export interface ProductImage {
-  url: string;
   id: number;
   image: string;
   product: number;
@@ -21,10 +21,10 @@ export type Product = {
   price: number;
   images: ProductImage[];
   category: string;
-  condition: 'new' | 'like-new' | 'good' | 'fair' | 'poor';
+  condition: 'new' | 'like-new' | 'good' | 'used' ;
   location: string;
-  postedDate: string;
-  sellerId: string;
+  posted_date: string;
+  seller: string;
   sellerName: string;
   sellerAvatar: string;
   views: number;        
@@ -34,11 +34,8 @@ export type Product = {
 };
 
 export type Category = {
-  id: number;
+  id:number;
   name: string;
-  color: string;
-  gradient: string[];
-  icon: string;
 };
 
 export type Message = {

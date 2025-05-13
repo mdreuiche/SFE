@@ -38,6 +38,22 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
+  const [profile, setProfile] = useState<any>(null);
+  const fetchUserProfile = async () => {
+      try {
+        const response = await api.get('/profile/'); // adapte l'URL si besoin
+        setProfile(response.data);
+      } catch (error) {
+        // Gère l'erreur si besoin
+        setProfile(null);
+      }
+  };
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchUserProfile();
+    }
+  }, [isAuthenticated]);
+
   // Animation ref for scroll effects
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -189,7 +205,7 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View>
               <Text style={styles.greeting}>
-                {isAuthenticated ? `Welcome back, ${user?.name.split(' ')[0]}! ` : 'Discover amazing finds'}
+                {isAuthenticated ? `Welcome back, ${profile?.fullname.split(' ')[0]}!` : 'Discover amazing finds'}
               </Text>
               <View style={styles.locationContainer}>
                 <MapPin size={16} color={theme.colors.primary} />

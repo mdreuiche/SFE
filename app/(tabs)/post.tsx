@@ -10,7 +10,7 @@ import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import api from '../api';
 // Update these with your actual backend base URL
-const BASE_URL = 'http://192.168.0.108:8000/app';
+const BASE_URL = 'http://192.168.1.10:8000/app';
 const API_ENDPOINTS = {
   createProduct: `${BASE_URL}/user-products/`,
   uploadImage: `${BASE_URL}/user-products-image/`, // Note: You'll need to handle image uploads differently
