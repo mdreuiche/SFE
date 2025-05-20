@@ -25,8 +25,8 @@ export default function ConversationScreen() {
   const { getProductById } = useApp();
   const [productDetails, setProductDetails] = useState<{ [id: string]: Product }>({});
   const [headerProduct, setHeaderProduct] = useState<Product | null>(null);
+  const [hasSentProductMessage, setHasSentProductMessage] = useState(false);
 
-  console.log("l'id du recepteur est:", id);
   useEffect(() => {
     let wsInstance: WebSocket | null = null;
     let isMounted = true;
@@ -34,41 +34,74 @@ export default function ConversationScreen() {
     const setup = async () => {
       setLoading(true);
       const token = await AsyncStorage.getItem('access_token');
-      // 1. Charge l'historique
-      const res = await api.get(`/get-messages/${id}/`);
-      setMessages(res.data);
+      try {
+        // 1. Charge l'historique
+        const res = await api.get(`/get-messages/${id}/`);
+        setMessages(res.data);
 
-      // 2. Charge les infos de la conversation (si besoin)
-      // Si tu passes déjà les infos via navigation, adapte ici
-      const convRes = await api.get(`/conversation/${id}/`); // adapte l'endpoint si besoin
-      setConversation({
+        // 2. Charge les infos de la conversation (si elle existe)
+        const convRes = await api.get(`/conversation/${id}/`);
+        setConversation(prev => ({
+          ...prev,
           ...convRes.data,
-          receiver_avatar: convRes.data.receiver_avatar?.startsWith('http')
-          ? convRes.data.receiver_avatar
-          : `${IP}${convRes.data.receiver_avatar}`,
+          receiver_avatar: prev?.receiver_avatar,
+          receiver_fullname: prev?.receiver_fullname,
           product: convRes.data.product && convRes.data.product.image
-          ? {
-              ...convRes.data.product,
-               image: convRes.data.product.image.startsWith('http')
-              ? convRes.data.product.image
-              : `${IP}${convRes.data.product.image}`,
-            }
-          : convRes.data.product,
-      });
+            ? {
+                ...convRes.data.product,
+                image: convRes.data.product.image.startsWith('http')
+                  ? convRes.data.product.image
+                  : `${IP}${convRes.data.product.image}`,
+              }
+            : convRes.data.product,
+        }));
 
-      // 3. Connecte WebSocket
+        // 3. Marque les messages comme lus
+        await api.post(`/mark-messages-read/${id}/`);
+        setMessages(prev =>
+          prev.map(msg =>
+            msg.receiver === user?.id ? { ...msg, is_read: true } : msg
+          ) 
+        );
+        setConversation(prev => {
+          if (!prev) return prev;
+          // Set unread_count to 0 si la conversation correspond à l'utilisateur courant et au destinataire
+          if (
+            conversation &&
+            prev.sender_id === conversation.sender_id &&
+            prev.receiver_id === conversation.receiver_id
+          ) {
+            return { ...prev, unread_count: 0 };
+          }
+          return prev;
+        });
+      } catch (e) {
+        // Si 404, conversation n'existe pas encore
+        setMessages([]);
+        // Tu peux aussi initialiser une conversation vide si besoin
+      }
+
+      // 3. Connecte WebSocket (toujours, même si la conversation n'existe pas encore)
       wsInstance = new WebSocket(`${W}/ws/chat/?token=${token}`);
       wsInstance.onopen = () => {};
       wsInstance.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (isMounted) {
           setMessages(prev => [...prev, data]);
+          // Si le message reçu contient un produit, charge ses infos
+          if (data.product && !productDetails[String(data.product)]) {
+            getProductById(String(data.product)).then(prod => {
+              if (prod) {
+                setProductDetails(prev => ({ ...prev, [String(data.product)]: prod }));
+              }
+            });
+          }
         }
       };
       wsInstance.onerror = (e) => {};
       wsInstance.onclose = () => {};
-
       setWs(wsInstance);
+
       setLoading(false);
     };
 
@@ -83,38 +116,47 @@ export default function ConversationScreen() {
   // Envoi d'un message
   const sendMessage = () => {
     if (!ws || message.trim().length === 0 || !user) return;
+
+    // On épingle le produit UNIQUEMENT si on vient d'une fiche produit ET qu'on n'a pas encore envoyé de message épinglé
+    const shouldAttachProduct = !!product_id && !hasSentProductMessage && headerProduct?.id;
+
     const msgObj: Message = {
       id: `local-${Date.now()}`,
       receiver: typeof id === 'string' ? id : Array.isArray(id) ? id[0] : '',
       content: message,
       sender: user.id,
       timestamp: new Date().toISOString(),
-      product: headerProduct?.id ? String(headerProduct.id) : '', // ← toujours le produit du header
+      product: shouldAttachProduct ? String(headerProduct.id) : null,
       is_read: false,
     };
+
     ws.send(JSON.stringify({
       receiver_id: id,
       content: message,
       sender: user.id,
       timestamp: msgObj.timestamp,
-      product: msgObj.product, // ← envoie aussi le product_id au backend
+      product: msgObj.product,
     }));
+
     setMessages(prev => [...prev, msgObj]);
     setMessage('');
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
+
+    // Après le premier envoi, on ne doit plus épingler le produit
+    if (shouldAttachProduct) setHasSentProductMessage(true);
   };
 
   const renderMessage = ({ item }: { item: Message }) => {
-    if (!item.content || item.content.trim() === '') {
-    return null; // N'affiche rien si le message est vide
-  }
+    if (!item.content || item.content.trim() === '') return null;
     const isUser = user && item.sender === user.id;
 
-    const product = item.product && typeof item.product === 'string'
-      ? productDetails[item.product]
-      : undefined;
+    // Récupère le produit associé à ce message (si id)
+    const product =
+      item.product && productDetails[String(item.product)]
+        ? productDetails[String(item.product)]
+        : null;
 
     return (
       <View style={[
@@ -138,20 +180,26 @@ export default function ConversationScreen() {
           <Text style={[styles.messageText, isUser ? styles.userMessageText : styles.otherMessageText]}>
             {item.content}
           </Text>
-          {/* Affiche le produit si trouvé */}
-          {product && (
-            <View style={styles.productContainer}>
-              {product.images && product.images.length > 0 && (
-                <Image
-                  source={{ uri: product.images[0]?.image.startsWith('http') ? product.images[0]?.image : `${IP}${product.images[0]?.image}` }}
-                  style={styles.productImage}
-                  contentFit="cover"
-                />
-              )}
+          {/* Affiche le produit épinglé si trouvé */}
+          {product && product.images && product.images.length > 0 && (
+            <TouchableOpacity
+              style={styles.productContainer}
+              activeOpacity={0.7}
+              onPress={() => router.push(`/product/${product.id}`)}
+            >
+              <Image
+                source={{
+                  uri: product.images[0].image.startsWith('http')
+                    ? product.images[0].image
+                    : `${IP}${product.images[0].image}`
+                }}
+                style={styles.productImage}
+                contentFit="cover"
+              />
               <Text style={styles.productTitle} numberOfLines={1}>
                 {product.title}
               </Text>
-            </View>
+            </TouchableOpacity>
           )}
           <Text style={[styles.messageTime, isUser ? styles.userMessageTime : styles.otherMessageTime]}>
             {item.timestamp ? formatMessageTime(item.timestamp) : ''}
@@ -164,10 +212,13 @@ export default function ConversationScreen() {
   useEffect(() => {
     // Pour chaque message qui mentionne un produit, charge-le si besoin
     messages.forEach(msg => {
-      if (msg.product && typeof msg.product === 'string' && !productDetails[msg.product]) {
-        getProductById(msg.product).then(prod => {
+      if (
+        msg.product != null &&
+        !productDetails[String(msg.product)]
+      ) {
+        getProductById(String(msg.product)).then(prod => {
           if (prod) {
-            setProductDetails(prev => ({ ...prev, [msg.product]: prod }));
+            setProductDetails(prev => ({ ...prev, [String(msg.product)]: prod }));
           }
         });
       }
@@ -184,6 +235,28 @@ export default function ConversationScreen() {
       }
     }
   }, [product_id, getProductById]);
+
+  useEffect(() => {
+    if (id) {
+      api.get(`/seller/${id}/`).then(res => {
+        setConversation(prev => ({
+          ...(prev || {
+            sender_id: String(user?.id ?? ''),
+            receiver_id: String(id ?? ''),
+            sender_avatar: String(user?.profile_picture ?? ''),
+            lastMessage: '',
+            lastMessageTimestamp: '',
+            unread_count: 0,
+            product: {},
+          }),
+          receiver_avatar: res.data.profile_picture?.startsWith('http')
+            ? res.data.profile_picture
+            : `${IP}${res.data.profile_picture}`,
+          receiver_fullname: res.data.fullname,
+        }));
+      });
+    }
+  }, [id]);
 
   if (loading || !conversation) {
     return (
@@ -207,47 +280,7 @@ export default function ConversationScreen() {
         </TouchableOpacity>
         <View style={{ width: 40 }} />
       </View>
-
-      {conversation.product && (
-        <View style={styles.productContainer}>
-          <TouchableOpacity
-            style={styles.productCard}
-            onPress={() => router.push(`/product/${conversation.product?.id}`)}
-            activeOpacity={0.7}
-          >
-            <Image source={{ uri: conversation.product.image }} style={styles.productImage} contentFit="cover" />
-            <View style={styles.productInfo}>
-              <Text style={styles.productTitle} numberOfLines={1}>{conversation.product.title}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {headerProduct && (
-        <View style={styles.productContainer}>
-          <TouchableOpacity
-            style={styles.productCard}
-            onPress={() => router.push(`/product/${headerProduct.id}`)}
-            activeOpacity={0.7}
-          >
-            {headerProduct.images && headerProduct.images.length > 0 && (
-              <Image
-                source={{
-                  uri: headerProduct.images[0].image.startsWith('http')
-                    ? headerProduct.images[0].image
-                    : `${IP}${headerProduct.images[0].image}`
-                }}
-                style={styles.productImage}
-                contentFit="cover"
-              />
-            )}
-            <View style={styles.productInfo}>
-              <Text style={styles.productTitle} numberOfLines={1}>{headerProduct.title}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      )}
-
+      
       <FlatList
         ref={flatListRef}
         data={messages}

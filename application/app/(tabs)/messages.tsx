@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import MessageItem from '@/components/MessageItem';
@@ -36,6 +36,7 @@ export default function MessagesScreen() {
   const [filteredConversations, setFilteredConversations] = useState<Conversation[]>([]);
   const [activeFilter, setActiveFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false); // ← Ajoute ce state
   const [hasNotifications, setHasNotifications] = useState(true);
 
   // Animation values
@@ -177,32 +178,36 @@ export default function MessagesScreen() {
     </View>
   );
 
-  useEffect(() => {
-    const fetchConversations = async () => {
+  // Déplace la logique de récupération dans une fonction
+  const fetchConversations = async () => {
+    try {
+      setRefreshing(true);
       setLoading(true);
-      try {
-        const res = await api.get('/conversations/');
-        const mapped: Conversation[] = res.data.map((conv: Conversation) => ({
-          ...conv,
-          receiver_avatar: conv.receiver_avatar.startsWith('http') ? conv.receiver_avatar : `${IP}${conv.receiver_avatar}`,
-          product: conv.product && conv.product.image
-            ? { 
-                ...conv.product,
-                image: conv.product.image.startsWith('http')
-                  ? conv.product.image
-                  : `${IP}${conv.product.image}`,
-              }
-            : conv.product,
-        }));
-        setConversations(mapped);
-        setFilteredConversations(mapped);
-      } catch (e) {
-        setConversations([]);
-        setFilteredConversations([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+      const res = await api.get('/conversations/');
+      const mapped: Conversation[] = res.data.map((conv: Conversation) => ({
+        ...conv,
+        receiver_avatar: conv.receiver_avatar.startsWith('http') ? conv.receiver_avatar : `${IP}${conv.receiver_avatar}`,
+        product: conv.product && conv.product.image
+          ? { 
+              ...conv.product,
+              image: conv.product.image.startsWith('http')
+                ? conv.product.image
+                : `${IP}${conv.product.image}`,
+            }
+          : conv.product,
+      }));
+      setConversations(mapped);
+      setFilteredConversations(mapped);
+    } catch (e) {
+      setConversations([]);
+      setFilteredConversations([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
     fetchConversations();
   }, []);
 
@@ -266,6 +271,9 @@ export default function MessagesScreen() {
             keyExtractor={(item, index) => item.receiver_id ? item.receiver_id.toString() : index.toString()}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={fetchConversations} />
+            }
           />
           <TouchableOpacity style={styles.fabButton} onPress={navigateToNewMessage}>
             <LinearGradient colors={enhancedColors.gradient.primary as [string, string]} style={styles.fabGradient}>

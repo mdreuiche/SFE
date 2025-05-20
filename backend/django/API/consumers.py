@@ -51,7 +51,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             data = json.loads(text_data)
             receiver_id = data.get('receiver_id')
             content = data.get('content')
-            product_id = data.get('product_id')
+            product_id = data.get('product')
 
             if not receiver_id or not content:
                 raise ValueError("Missing receiver_id or content.")
@@ -73,7 +73,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     'receiver': receiver.fullname,
                     'content': content,
                     'timestamp': str(message.timestamp),
-                    "product": product.title if product else None
+                    "product": product.id if product else None
                 }
             )
         except Exception as e:

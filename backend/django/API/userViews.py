@@ -209,7 +209,7 @@ class EvaluationView(APIView):
 
 #View pour les messages
 User = get_user_model()
-class MessageView(APIView):
+class Get_Send_MessageView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
@@ -238,7 +238,22 @@ class MessageView(APIView):
             create_notification(receiver, request.data.get("content"))
             return Response(serializer.data, status = 201)
         return Response(serializer.errors, status=400)
-    
+
+#view pour marker les messages lu 
+class Mark_Messages_ReadView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def post(self, request, seller_id):
+        user = request.user
+        try:
+            seller = User.objects.get(id=seller_id)
+        except User.DoesNotExist:
+            return Response({"detail": "Vendeur introuvable."}, status=404)
+
+        # Marque comme lus tous les messages envoyés par le vendeur à l'utilisateur connecté
+        updated = Message.objects.filter(sender=seller, receiver=user, is_read=False).update(is_read=True)
+        return Response({"message": f"{updated} messages marked as read."}, status=200)
 
 #View pour afficher les conversations de l'utilisateur:
 class ConversationListView(APIView):

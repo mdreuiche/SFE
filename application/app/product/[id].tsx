@@ -31,7 +31,7 @@ export default function ProductDetailScreen() {
   
   const [, forceUpdate] = useState(0);
   const productId = Array.isArray(id) ? id[0] : id || '';
-  const [product, setProduct] = useState<any>(null);
+  const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +53,7 @@ export default function ProductDetailScreen() {
       }
 
       if (isMounted) {
-        setProduct(finalProduct);
+        setProduct(finalProduct ?? null);
         // if (finalProduct?.id) {
         //     try {
         //       const response = await api.get(`/favorites/${finalProduct.id}/`);
@@ -227,7 +227,7 @@ export default function ProductDetailScreen() {
 
           {product.images.length > 1 && (
             <View style={styles.pagination}>
-              {product.images.map((_: string, index: number) => (
+              {product.images.map((_: ProductImage, index: number) => (
               <TouchableOpacity
                 key={index}
                 style={[

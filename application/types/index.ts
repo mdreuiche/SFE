@@ -23,7 +23,7 @@ export type Product = {
   price: number;
   images: ProductImage[];
   category: string;
-  condition: 'new' | 'like-new' | 'good' | 'used' ;
+  status: 'new' | 'like-new' | 'good' | 'used' ;
   location: string;
   posted_date: string;
   seller: string;
@@ -48,7 +48,7 @@ export type Message = {
   id: string;
   sender: string;
   receiver: string;
-  product: string;
+  product: string | null;
   content: string;
   timestamp: string;
   is_read: boolean;
@@ -68,7 +68,7 @@ export type Conversation = {
     id?:number;
     image?: string;
     title?: string;
-  };
+  }|null;
 };
 
 // Add these to your types file

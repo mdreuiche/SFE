@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { formatMessageTime } from '@/utils/formatters';
 import { Conversation } from '@/types';
+import { useFocusEffect } from '@react-navigation/native';
+import { useApp } from '@/context/AppContext';
 
 type MessageItemProps = {
   conversation: Conversation;
@@ -12,10 +14,18 @@ type MessageItemProps = {
 
 export default function MessageItem({ conversation }: MessageItemProps) {
   const router = useRouter();
+  const {fetchConversations} = useApp();
 
   const handlePress = () => {
     router.push(`/conversation/${conversation.receiver_id}`);
   };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      // Recharge la liste à chaque fois que la page est affichée
+      fetchConversations();
+    }, [])
+  );
 
   return (
     <TouchableOpacity 

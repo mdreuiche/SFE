@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode , useEffect} from 'react';
-import { Product, User } from '@/types';
+import { Product, User, Conversation } from '@/types';
 import api from '../app/api';
 
 type AppContextType = {
@@ -16,6 +16,8 @@ type AppContextType = {
   logout: () => void;
   toggleFavorite: (productId: string) => Promise <void>;
   getProductById: (id: string) => Promise<Product | undefined>;
+  conversations: Conversation[]; 
+  fetchConversations: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -26,6 +28,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favoriteProducts, setFavoriteProducts] = useState<string[]>([])
   const [userProducts, setUserProducts] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
 
   const isAuthenticated = !!user;
 
@@ -48,43 +51,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
   };
 
-  useEffect(() => {
+const fetchUserProfile = async () => {
+  try {
+    const response = await api.get('/profile/'); // adapte l'URL si besoin
+    setProfile(response.data);
+  } catch (error) {
+    // Gère l'erreur si besoin
+    setProfile(null);
+  }
+};
 
-  const fetchUserProfile = async () => {
-    try {
-      const response = await api.get('/profile/'); // adapte l'URL si besoin
-      setProfile(response.data);
-    } catch (error) {
-      // Gère l'erreur si besoin
-      setProfile(null);
-    }
-  };
-
-  const fetchUserProducts = async () => {
+const fetchUserProducts = async () => {
   try {
     const res = await api.get('/user-products/');
     setUserProducts(res.data);
   } catch (e) {
     setUserProducts([]);
   }
-  };
+};
 
-  const fetchFavorites = async () => {
-    try {
-        const res = await api.get('/user-favorites/');
-        const ids = res.data.map((item: { product: number }) => item.product.toString());
-        const uniqueIds = Array.from(new Set(ids)) as string[];
-        setFavoriteProducts(uniqueIds);
-      } catch (e) {
-        setFavoriteProducts([]);
-      }
-  };
+const fetchFavorites = async () => {
+  try {
+    const res = await api.get('/user-favorites/');
+    const ids = res.data.map((item: { product: number }) => item.product.toString());
+    const uniqueIds = Array.from(new Set(ids)) as string[];
+    setFavoriteProducts(uniqueIds);
+  } catch (e) {
+    setFavoriteProducts([]);
+  }
+};
 
+const fetchConversations = async () => {
+  try {
+    const res = await api.get('/conversations/'); // adapte l'URL à ton backend
+    setConversations(res.data);
+  } catch (e) {
+    setConversations([]);
+  }
+};
 
+useEffect(() => {
   if (isAuthenticated) {
     fetchFavorites();
     fetchUserProducts();
     fetchUserProfile();
+    fetchConversations();
   }
 }, [isAuthenticated]);
 
@@ -146,7 +157,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logout,
         toggleFavorite,
         getProductById,
-        setUserProducts, // ← ajoute ceci si besoin
+        setUserProducts, 
+        conversations,
+        fetchConversations,  
       }}
     >
       {children}

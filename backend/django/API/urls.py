@@ -2,7 +2,7 @@ from django.urls import path
 from .AuthenticationViews import RegisterView, LoginView,SendResetOTPView, VerifyResetOTPView, ResetPasswordView
 from .userViews import UserView,UserProductsView
 from .views import ProductsView, CategoryView, ProductView, SellerView, FavoritesView
-from .userViews import DeleteProductImageView, FavoriteProductsView, EvaluationView, MessageView, ConversationListView, ConversationDetailView
+from .userViews import DeleteProductImageView, FavoriteProductsView, EvaluationView, Get_Send_MessageView, ConversationListView, ConversationDetailView,Mark_Messages_ReadView
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -39,8 +39,10 @@ urlpatterns = [
     path("user-evaluation/", EvaluationView.as_view(), name = "evaluation"),
     #-------------------------------------------------------------------------------------------------
     #Enpoint for getting/sending messages 
-    path("get-messages/<int:receiver_id>/", MessageView.as_view()), 
-    path("send-messages/", MessageView.as_view()),
+    path("get-messages/<int:receiver_id>/", Get_Send_MessageView.as_view()), 
+    path("send-messages/", Get_Send_MessageView.as_view()),
+    #Endpoint for marking message as read
+    path("mark-messages-read/<int:seller_id>/", Mark_Messages_ReadView.as_view()),
     #Endpoint for getting conversation
     path("conversations/", ConversationListView.as_view()),
     path('conversation/<int:seller_id>/', ConversationDetailView.as_view()),

@@ -14,6 +14,7 @@ import { Search as SearchIcon, X, Tag, MapPin, Gift } from 'lucide-react-native'
 import { Product, Category } from '@/types';
 import { theme } from '@/constants/theme';
 import api from '../api';
+import {IP} from '../api';
 import { useDebounce } from '../../hooks/useDebounce'; // Optional debounce hook
 
 export default function SearchScreen() {
@@ -55,8 +56,8 @@ export default function SearchScreen() {
         
         // Build query parameters
         const params = new URLSearchParams();
-        if (debouncedSearchQuery) params.append('search', debouncedSearchQuery);
-        if (selectedCategory) params.append('category', selectedCategory.id.toString());
+        if (debouncedSearchQuery) params.append('query', debouncedSearchQuery);
+        if (selectedCategory) params.append('categorie', selectedCategory.name);
         
         const response = await api.get<Product[]>(`/products/?${params.toString()}`);
         setSearchResults(response.data);
@@ -175,7 +176,10 @@ export default function SearchScreen() {
             renderItem={({ item }) => (
               <View style={styles.card}>
                 <Image 
-                  source={{ uri: item.images[0]?.url || 'https://via.placeholder.com/150' }} 
+                  source={{
+                          uri:item.images && item.images.length > 0 ? `${IP}${item.images[0].image}`
+                                    : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
+                              }}
                   style={styles.cardImage} 
                 />
                 <View style={styles.cardContent}>
