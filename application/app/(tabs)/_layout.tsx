@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
-import { Platform, View, StyleSheet } from 'react-native';
+import { Platform, View, StyleSheet, Text } from 'react-native';
 import { Home as HomeIcon, Search as SearchIcon, MessageSquare as MessageIcon, User as UserIcon, Plus as PlusIcon } from 'lucide-react-native';
 import { theme } from '@/constants/theme';
 import { BlurView } from 'expo-blur';
 import React from 'react';
+import { useApp } from '@/context/AppContext';
 
 export default function TabLayout() {
   return (
@@ -38,7 +39,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="messages"
         options={{
-          tabBarIcon: ({ color, size }) => <MessageIcon size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <MessagesTabIcon color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -65,6 +66,39 @@ function PostButton() {
   return (
     <View style={styles.postButton}>
       <PlusIcon size={24} color="white" />
+    </View>
+  );
+}
+
+function MessagesTabIcon({ color, size }: { color: string; size: number }) {
+  const { conversations } = useApp();
+  // Calcule le nombre de conversations avec des messages non lus
+  const unreadCount = conversations.filter(conv => conv.unread_count > 0).length;
+
+  return (
+    <View>
+      <MessageIcon size={size} color={color} />
+      {unreadCount > 0 && (
+        <View
+          style={{
+            position: 'absolute',
+            top: -4,
+            right: -8,
+            backgroundColor: 'red',
+            borderRadius: 8,
+            minWidth: 16,
+            height: 16,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 4,
+            zIndex: 1,
+          }}
+        >
+          <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
+            {unreadCount}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

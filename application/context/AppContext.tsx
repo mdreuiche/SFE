@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode , useEffect} from 'react';
 import { Product, User, Conversation } from '@/types';
 import api from '../app/api';
+import {W} from '../app/api';
 
 type AppContextType = {
   user: User | null;
@@ -17,7 +18,10 @@ type AppContextType = {
   toggleFavorite: (productId: string) => Promise <void>;
   getProductById: (id: string) => Promise<Product | undefined>;
   conversations: Conversation[]; 
+  notifications: string[];
   fetchConversations: () => Promise<void>;
+  notificationCount: number;
+  setNotificationCount: React.Dispatch<React.SetStateAction<number>>;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -29,7 +33,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [userProducts, setUserProducts] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
-
+  const [ws, setWs] = useState<WebSocket | null>(null);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [notifications, setNotifications] = useState<string[]>([]);
   const isAuthenticated = !!user;
 
   const login = async (token: string) => {
@@ -51,7 +57,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
   };
 
-const fetchUserProfile = async () => {
+  useEffect(() => {
+  if (!authToken || !isAuthenticated) return;
+
+  const wsInstance = new WebSocket(`${W}/ws/notifications/?token=${authToken}`);
+
+  wsInstance.onopen = () => {};
+  wsInstance.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    // Ici, on rafraîchit la liste dès qu'une notification arrive
+    fetchConversations();
+    setNotificationCount(prev => prev + 1);
+    setNotifications(prev => [data.notification, ...prev]);
+  };
+  wsInstance.onerror = (e) => {};
+  wsInstance.onclose = () => {};
+
+  setWs(wsInstance);
+
+  return () => {
+    wsInstance.close();
+  };
+}, [authToken, isAuthenticated]);
+
+  const fetchUserProfile = async () => {
   try {
     const response = await api.get('/profile/'); // adapte l'URL si besoin
     setProfile(response.data);
@@ -159,7 +188,10 @@ useEffect(() => {
         getProductById,
         setUserProducts, 
         conversations,
-        fetchConversations,  
+        fetchConversations,
+        notificationCount,
+        setNotificationCount,
+        notifications,
       }}
     >
       {children}

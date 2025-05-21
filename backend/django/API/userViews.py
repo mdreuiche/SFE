@@ -235,7 +235,8 @@ class Get_Send_MessageView(APIView):
         serializer = MessageSerializer(data = request.data)
         if serializer.is_valid():
             serializer.save(sender = request.user, receiver = receiver)
-            create_notification(receiver, request.data.get("content"))
+            content = f"new message from {receiver}"
+            create_notification(receiver, content)
             return Response(serializer.data, status = 201)
         return Response(serializer.errors, status=400)
 
@@ -343,14 +344,15 @@ class ConversationDetailView(APIView):
 #View pour les notifications
 class NotificationList(APIView):
     permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
 
     def get(self, request):
-        notifications = Notification.objects.filter(recipient=request.user).order_by('-created_at')
+        notifications = Notification.objects.filter(receiver=request.user).order_by('-created_at')
         serializer = NotificationSerializer(notifications, many=True)
         return Response(serializer.data)
     
     def post(self, request):
-        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        Notification.objects.filter(receiver=request.user, is_read=False).update(is_read=True)
         return Response({"message": "Notifications marked as read."})
     
 def send_realtime_notification(message):

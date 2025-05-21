@@ -28,11 +28,10 @@ const enhancedColors = {
 };
 
 export default function MessagesScreen() {
-  const { isAuthenticated } = useApp();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const { conversations, fetchConversations, isAuthenticated } = useApp();
   const [filteredConversations, setFilteredConversations] = useState<Conversation[]>([]);
   const [activeFilter, setActiveFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -179,33 +178,33 @@ export default function MessagesScreen() {
   );
 
   // Déplace la logique de récupération dans une fonction
-  const fetchConversations = async () => {
-    try {
-      setRefreshing(true);
-      setLoading(true);
-      const res = await api.get('/conversations/');
-      const mapped: Conversation[] = res.data.map((conv: Conversation) => ({
-        ...conv,
-        receiver_avatar: conv.receiver_avatar.startsWith('http') ? conv.receiver_avatar : `${IP}${conv.receiver_avatar}`,
-        product: conv.product && conv.product.image
-          ? { 
-              ...conv.product,
-              image: conv.product.image.startsWith('http')
-                ? conv.product.image
-                : `${IP}${conv.product.image}`,
-            }
-          : conv.product,
-      }));
-      setConversations(mapped);
-      setFilteredConversations(mapped);
-    } catch (e) {
-      setConversations([]);
-      setFilteredConversations([]);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+  // const fetchConversations = async () => {
+  //   try {
+  //     setRefreshing(true);
+  //     setLoading(true);
+  //     const res = await api.get('/conversations/');
+  //     const mapped: Conversation[] = res.data.map((conv: Conversation) => ({
+  //       ...conv,
+  //       receiver_avatar: conv.receiver_avatar.startsWith('http') ? conv.receiver_avatar : `${IP}${conv.receiver_avatar}`,
+  //       product: conv.product && conv.product.image
+  //         ? { 
+  //             ...conv.product,
+  //             image: conv.product.image.startsWith('http')
+  //               ? conv.product.image
+  //               : `${IP}${conv.product.image}`,
+  //           }
+  //         : conv.product,
+  //     }));
+  //     setConversations(mapped);
+  //     setFilteredConversations(mapped);
+  //   } catch (e) {
+  //     setConversations([]);
+  //     setFilteredConversations([]);
+  //   } finally {
+  //     setLoading(false);
+  //     setRefreshing(false);
+  //   }
+  // };
 
   useEffect(() => {
     fetchConversations();

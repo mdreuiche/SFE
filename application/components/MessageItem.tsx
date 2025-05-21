@@ -7,6 +7,7 @@ import { formatMessageTime } from '@/utils/formatters';
 import { Conversation } from '@/types';
 import { useFocusEffect } from '@react-navigation/native';
 import { useApp } from '@/context/AppContext';
+import {IP} from '../app/api';
 
 type MessageItemProps = {
   conversation: Conversation;
@@ -35,7 +36,11 @@ export default function MessageItem({ conversation }: MessageItemProps) {
     >
       <View style={styles.avatarContainer}>
         <Image
-          source={{ uri: conversation.receiver_avatar }}
+          source={{
+          uri: conversation.receiver_avatar?.startsWith('http')
+          ? conversation.receiver_avatar
+          : `${IP}${conversation.receiver_avatar}`
+      }}
           style={styles.avatar}
           contentFit="cover"
           transition={200}

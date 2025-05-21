@@ -29,7 +29,7 @@ export default function LoginScreen() {
   
       await AsyncStorage.setItem('access_token', data.access_token);
       await AsyncStorage.setItem('refresh_token', data.refresh_token);
-      login(data.token);
+      login(data.access_token);
       router.replace('/');
     } catch (error) {
       console.error('Login error:', error);

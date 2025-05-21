@@ -1,6 +1,6 @@
 from django.urls import path
 from .AuthenticationViews import RegisterView, LoginView,SendResetOTPView, VerifyResetOTPView, ResetPasswordView
-from .userViews import UserView,UserProductsView
+from .userViews import UserView,UserProductsView, NotificationList
 from .views import ProductsView, CategoryView, ProductView, SellerView, FavoritesView
 from .userViews import DeleteProductImageView, FavoriteProductsView, EvaluationView, Get_Send_MessageView, ConversationListView, ConversationDetailView,Mark_Messages_ReadView
 from rest_framework_simplejwt.views import (
@@ -46,6 +46,8 @@ urlpatterns = [
     #Endpoint for getting conversation
     path("conversations/", ConversationListView.as_view()),
     path('conversation/<int:seller_id>/', ConversationDetailView.as_view()),
+    #Endpoint for notifications
+    path("notifications/", NotificationList.as_view()),
     #-------------------------------------------------------------------------------------------------
     # reset password endpoints
     path('password-reset/send-otp/', SendResetOTPView.as_view(), name='send_reset_otp'),

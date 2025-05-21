@@ -54,6 +54,14 @@ export type Message = {
   is_read: boolean;
 };
 
+export type Notification = {
+  id: string;
+  message: string;
+  receiver: string;
+  created_at: string;
+  is_read: boolean;
+};
+
 export type Conversation = {
   sender_id: string | number;
   receiver_id: string | number;

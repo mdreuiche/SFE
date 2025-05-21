@@ -27,32 +27,15 @@ const HEADER_EXPANDED_HEIGHT = 100;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { isAuthenticated, user , profile} = useApp();
-
+  const { isAuthenticated, user , profile, notificationCount} = useApp();
+  const [products, setProducts] = useState<Product[]>([]);
   // State management with proper types
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [recentProducts, setRecentProducts] = useState<Product[]>([]);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-
-  // const [profile, setProfile] = useState<any>(null);
-  // const fetchUserProfile = async () => {
-  //     try {
-  //       const response = await api.get('/profile/'); // adapte l'URL si besoin
-  //       setProfile(response.data);
-  //     } catch (error) {
-  //       // Gère l'erreur si besoin
-  //       setProfile(null);
-  //     }
-  // };
-  // useEffect(() => {
-  //   if (isAuthenticated) {
-  //     fetchUserProfile();
-  //   }
-  // }, [isAuthenticated]);
 
   // Animation ref for scroll effects
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -63,16 +46,14 @@ export default function HomeScreen() {
       setLoading(true);
       setError(null);
 
-      // Fetch categories and products with query parameters
-      const [categoriesResponse, featuredResponse, recentResponse] = await Promise.all([
+      // Récupère toutes les catégories et tous les produits (sans filtre)
+      const [categoriesResponse, productsResponse] = await Promise.all([
         api.get<Category[]>('/categories/'),
-        api.get<Product[]>('/products/?featured=true'),
-        api.get<Product[]>('/products/?recent=true')
+        api.get<Product[]>('/products/')
       ]);
 
       setCategories(categoriesResponse.data);
-      setFeaturedProducts(featuredResponse.data);
-      setRecentProducts(recentResponse.data);
+      setProducts(productsResponse.data);
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load data';
@@ -85,12 +66,11 @@ export default function HomeScreen() {
   };
 
   // Update the fetchCategoryProducts function
-  const fetchCategoryProducts = async (categoryId: number) => {
+  const fetchCategoryProducts = async (category_name: string) => {
     try {
       setLoading(true);
-      // Changed to use the main products endpoint with category filter
-      const response = await api.get<Product[]>(`/products/?categorie=${categoryId}`);
-      setRecentProducts(response.data);
+      const response = await api.get<Product[]>(`/products/?categorie=${category_name}`);
+      setProducts(response.data);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load category products';
       setError(errorMessage);
@@ -121,13 +101,14 @@ export default function HomeScreen() {
     } else {
       // Select category and filter products
       setSelectedCategory(category);
-      fetchCategoryProducts(category.id);
+      fetchCategoryProducts(category.name);
     }
   };
 
   // Navigation handlers
   const navigateToSearch = () => router.push('/search');
   const navigateToAuth = () => router.push('/auth/login');
+  const navigateToNotifications = () => router.push('/notification/notification');
   //const navigateToCategory = () => router.push('/(tabs)/categories');
 
   // Header animation interpolations
@@ -217,8 +198,26 @@ export default function HomeScreen() {
 
             {/* Notification or Sign In Button */}
             {isAuthenticated ? (
-              <TouchableOpacity style={styles.notificationButton}>
-                <View style={styles.notificationBadge} />
+              <TouchableOpacity style={styles.notificationButton} onPress={navigateToNotifications}>
+                {notificationCount > 0 && (
+                  <View style={{
+                    position: 'absolute',
+                    top: 6,
+                    right: 6,
+                    backgroundColor: 'red',
+                    borderRadius: 8,
+                    minWidth: 16,
+                    height: 16,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    paddingHorizontal: 4,
+                    zIndex: 2,
+                  }}>
+                    <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
+                      {notificationCount}
+                    </Text>
+                  </View>
+                )}
                 <Bell size={24} color={theme.colors.white} />
               </TouchableOpacity>
             ) : (
@@ -279,41 +278,11 @@ export default function HomeScreen() {
             </ScrollView>
           </View>
 
-          {/* Featured Products Section */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Featured Items</Text>
-              <TouchableOpacity style={styles.seeAllButton}>
-                <Text style={styles.seeAllText}>See all</Text>
-                <ChevronRight size={16} color={theme.colors.primary} />
-              </TouchableOpacity>
-            </View>
-
-            {featuredProducts.filter(p => !p.sold).length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalScroll}
-              >
-                {featuredProducts.filter(p => !p.sold).map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    featured
-                    style={styles.featuredCard}
-                  />
-                ))}
-              </ScrollView>
-            ) : (
-              <Text style={styles.emptyText}>No featured products available</Text>
-            )}
-          </View>
-
-          {/* Recent or Category Products Section */}
+          {/* Products Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
-                {selectedCategory ? `${selectedCategory.name} Items` : 'Recently Added'}
+                {selectedCategory ? `${selectedCategory.name} Items` : 'Products'}
               </Text>
               <TouchableOpacity style={styles.seeAllButton}>
                 <Text style={styles.seeAllText}>See all</Text>
@@ -321,9 +290,9 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
-            {recentProducts.filter(p => !p.sold).length > 0 ? (
+            {products.filter(p => !p.sold).length > 0 ? (
               <View style={styles.gridContainer}>
-                {recentProducts.filter(p => !p.sold).slice(0, 4).map((product, index) => (
+                {products.filter(p => !p.sold).map((product, index) => (
                   <ProductCard
                     key={product.id}
                     product={product}
@@ -336,7 +305,7 @@ export default function HomeScreen() {
               </View>
             ) : (
               <Text style={styles.emptyText}>
-                {selectedCategory ? `No products in ${selectedCategory.name}` : 'No recent products'}
+                {selectedCategory ? `No products in ${selectedCategory.name}` : 'No products available'}
               </Text>
             )}
           </View>
@@ -409,16 +378,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
-  },
-  notificationBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.accent,
-    zIndex: 2,
   },
   authButton: {
     backgroundColor: theme.colors.black,

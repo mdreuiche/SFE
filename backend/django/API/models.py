@@ -167,6 +167,6 @@ class Notification(models.Model):
         return f"Notification for {self.recipient.username}: {self.message}"
 
 #fonction de la creation d'une notification
-def create_notification(user, message):
-    Notification.objects.create(receiver=user, message=message)
-    print(f"✅ Notification envoyée à {user.fullname}: {message}")
+def create_notification(receiver, content):
+    Notification.objects.create(receiver=receiver, message=content)
+    print(f"✅ Notification envoyée à {receiver.fullname}: {content}")

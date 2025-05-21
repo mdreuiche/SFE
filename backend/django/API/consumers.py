@@ -7,6 +7,9 @@ from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 # from .userViews import send_realtime_notification
 from channels.layers import get_channel_layer
+from urllib.parse import parse_qs
+from rest_framework_simplejwt.tokens import UntypedToken
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 User = get_user_model()
 
@@ -62,6 +65,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
  
             product = await self.get_product(product_id) if product_id else None
             message = await self.save_message(self.user, receiver, product, content)
+            content = f"new message from {self.user}"
             await self.save_notification(receiver, content)
             await self.send_realtime_notification(content, receiver)
             
@@ -126,14 +130,26 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     #log console
     print("we entered Notification Consumer")
     async def connect(self):
-        
-        self.user = self.scope["user"]
+        # Récupère le token dans les query params
+        query_string = self.scope['query_string'].decode()
+        token = parse_qs(query_string).get('token', [None])[0]
+
+        self.user = None
+        if token:
+            try:
+                validated_token = UntypedToken(token)
+                jwt_auth = JWTAuthentication()
+                user = await database_sync_to_async(jwt_auth.get_user)(validated_token)
+                self.user = await database_sync_to_async(User.objects.get)(id=user.id)
+            except Exception as e:
+                await self.close()
+                return
 
         # Refuser la connexion si l'utilisateur n'est pas authentifié
-        if not self.user.is_authenticated:
+        if not self.user:
             await self.close()
             return
-        #log console
+
         print(f'{self.user} is connected hhhhhh ')
         self.group_name = f"user_{self.user.id}"
 
