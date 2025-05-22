@@ -65,7 +65,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
  
             product = await self.get_product(product_id) if product_id else None
             message = await self.save_message(self.user, receiver, product, content)
-            await self.save_notification(receiver, content)
+            notification = f"new message from {self.user}"
+            await self.save_notification(receiver, notification)
             await self.send_realtime_notification(content, receiver)
             
             await self.channel_layer.group_send(

@@ -12,6 +12,8 @@ import { useApp } from '@/context/AppContext';
 import { Message, Conversation , Product} from '@/types';
 import { formatMessageTime } from '@/utils/formatters';
 
+const MESSAGES_TO_SHOW = 10;
+
 export default function ConversationScreen() {
   const { id, product_id } = useLocalSearchParams();
   const router = useRouter();
@@ -258,6 +260,26 @@ export default function ConversationScreen() {
     }
   }, [id]);
 
+  // Affiche les 10 derniers messages (ou tous si moins de 10)
+  const lastMessages = messages.slice(-MESSAGES_TO_SHOW);
+
+  // Cherche le premier message non lu envoyé par l'autre utilisateur
+  const firstUnreadIndex = lastMessages.findIndex(
+    msg => !msg.is_read && msg.sender !== user?.id
+  );
+
+  // Si aucun message non lu, scroll sur le dernier message (ton dernier message)
+  const initialScrollIndex =
+    firstUnreadIndex !== -1 ? firstUnreadIndex : lastMessages.length - 1;
+
+  // useEffect(() => {
+  //   if (messages.length > 0) {
+  //     setTimeout(() => {
+  //       flatListRef.current?.scrollToEnd({ animated: true });
+  //     }, 100); // petit délai pour garantir le rendu
+  //   }
+  // }, [messages]);
+
   if (loading || !conversation) {
     return (
       <SafeAreaView style={styles.container}>
@@ -283,12 +305,17 @@ export default function ConversationScreen() {
       
       <FlatList
         ref={flatListRef}
-        data={messages}
+        data={lastMessages}
         renderItem={renderMessage}
         keyExtractor={(_, idx) => idx.toString()}
         contentContainerStyle={styles.messagesContainer}
         showsVerticalScrollIndicator={false}
-        onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+        initialScrollIndex={initialScrollIndex}
+        getItemLayout={(_, index) => ({
+          length: 100, // ← hauteur estimée d'un message (ajuste selon ton design)
+          offset: 100 * index,
+          index,
+        })}
       />
 
       <KeyboardAvoidingView
