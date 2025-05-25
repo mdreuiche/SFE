@@ -61,36 +61,40 @@ class UserProductsView(APIView):
         return Response (serializer.data, status = 200) 
     
     def post(self, request):
-        serializer = ProductSerializer(data = request.data)
+        data = request.data.copy()
+        if "location" in data and data["location"]:
+            data["location"] = data["location"].upper()
+        serializer = ProductSerializer(data=data)
         if serializer.is_valid():
             images = request.FILES.getlist('images')
             if not images:
-                 return Response({"images": ["Vous devez fournir au moins une image."]}, status=400)
-            product = serializer.save(seller = request.user)
+                return Response({"images": ["Vous devez fournir au moins une image."]}, status=400)
+            product = serializer.save(seller=request.user)
             for img in images:
                 ProductImage.objects.create(product=product, image=img)
-            return Response({"message" : "announcement posted successfully"})
+            return Response({"message": "announcement posted successfully"})
         return Response(serializer.errors, status=400)
     
     def put(self, request):
         product_id = request.query_params.get("id")
-
         try:
-            product = Products.objects.get(id = product_id)
+            product = Products.objects.get(id=product_id)
         except Products.DoesNotExist:
-            return Response ({"detail": "Produit introuvable."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Produit introuvable."}, status=status.HTTP_404_NOT_FOUND)
         if product.seller != request.user:
             return Response({"detail": "Vous n'êtes pas autorisé à modifier ce produit."},
                             status=status.HTTP_403_FORBIDDEN)
-        serializer = ProductSerializer(product, data = request.data, partial = True)
+        data = request.data.copy()
+        if "location" in data and data["location"]:
+            data["location"] = data["location"].upper()
+        serializer = ProductSerializer(product, data=data, partial=True)
         if serializer.is_valid():
             serializer.save()
             new_images = request.FILES.getlist('images')
             if new_images:
                 for img in new_images:
                     ProductImage.objects.create(product=product, image=img)
-
-            return Response({"message" : "Updated successfully"}, status = status.HTTP_200_OK)
+            return Response({"message": "Updated successfully"}, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request):
@@ -208,8 +212,9 @@ class EvaluationView(APIView):
         if serializer.is_valid():
             serializer.save(buyer=request.user, seller = seller)
             User.update_seller_rating(seller)
-            create_notification(seller, f"You have been evaluated by {request.user}")
-
+            message = f"You have been evaluated by {request.user}: {request.data.get("rating")} stars, comment: {request.data.get("comment")}"
+            create_notification(seller, message)
+            send_realtime_notification(message, seller)
             return Response(serializer.data, status=200)
         return Response(serializer.errors, status=400)
 
@@ -231,7 +236,7 @@ class Get_Send_MessageView(APIView):
         ).order_by('timestamp')
         serializer = MessageSerializer(messages, many = True)
         return Response(serializer.data)
-    
+    #never used in real time
     def post(self, request):
         receiver_id = request.data.get("receiver")
         try:
@@ -356,17 +361,18 @@ class NotificationList(APIView):
         notifications = Notification.objects.filter(receiver=request.user).order_by('-created_at')
         serializer = NotificationSerializer(notifications, many=True)
         return Response(serializer.data)
-    
+    #never used in real time
     def post(self, request):
         Notification.objects.filter(receiver=request.user, is_read=False).update(is_read=True)
         return Response({"message": "Notifications marked as read."})
     
-def send_realtime_notification(message):
+def send_realtime_notification(message,receiver):
     channel_layer = get_channel_layer()
+    print(message)
     async_to_sync(channel_layer.group_send)(
-        "notifications",  # Groupe WebSocket
+        f"user_{receiver.id}",
         {
-            "type": "send_notification",
-            "message": message
+        "type": "send_notification",
+        "message": message
         }
     )

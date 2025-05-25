@@ -26,6 +26,7 @@ export default function ProductDetailScreen() {
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
   const [seller, setSeller] = useState<any>(null);
   const [category, setCategory] = useState<any>(null);
+  const [userEvaluation, setUserEvaluation] = useState<{ rating: number; comment: string; id?: number } | null>(null);
   // const [isFavoriteBackend, setIsFavoriteBackend] = useState(false);
   // const [isFavorite, setIsFavorite] = useState<boolean>(false);
   
@@ -54,15 +55,6 @@ export default function ProductDetailScreen() {
 
       if (isMounted) {
         setProduct(finalProduct ?? null);
-        // if (finalProduct?.id) {
-        //     try {
-        //       const response = await api.get(`/favorites/${finalProduct.id}/`);
-        //       setIsFavorite(response.data && typeof response.data === 'object' && !Array.isArray(response.data));
-        //     } catch (e) {
-        //        console.error('Erreur lors du chargement du favori:', e);
-        //       setIsFavorite(false);
-        //     }
-        // }
         const fetchSeller = async () => {
           if (!finalProduct) return;
           try {
@@ -140,8 +132,16 @@ export default function ProductDetailScreen() {
 
     
 
-  const handleRatingSubmit = (rating: number, comment: string) => {
-    console.log(`Rating submitted: ${rating}, Comment: ${comment}`);
+  const handleRatingSubmit = async (rating: number, comment: string) => {
+    if (!seller?.id) return;
+    try {
+      await api.post(`/user-evaluation/${seller.id}/`, { rating, comment });
+      setUserEvaluation({ rating, comment });
+      setRatingModalVisible(false);
+      // Optionnel: afficher un message de succès
+    } catch (e) {
+      // Optionnel: afficher un message d'erreur
+    }
   };
   
 
@@ -171,6 +171,7 @@ export default function ProductDetailScreen() {
   };
 
     const API_URL = IP;
+    const isOwner = seller?.id === product?.seller;
 
   return (
     <View style={styles.container}>
@@ -288,12 +289,13 @@ export default function ProductDetailScreen() {
       </Animated.ScrollView>
 
       <View style={styles.footer}>
-        {<Button
+        <Button
           title={isAuthenticated ? "Message Seller" : "Log in to message"}
           onPress={navigateToMessages}
           fullWidth
           icon={<MessageSquare size={18} color="#fff" />}
-        />}
+          disabled={isOwner}
+        />
       </View>
 
       <SafeAreaView edges={['bottom']} style={styles.safeAreaBottom} />
@@ -301,7 +303,7 @@ export default function ProductDetailScreen() {
         visible={ratingModalVisible}
         onClose={() => setRatingModalVisible(false)}
         onSubmit={handleRatingSubmit}
-        sellerName={product.sellerName}
+        sellerName={seller?.fullname}
       />
     </View>
   );

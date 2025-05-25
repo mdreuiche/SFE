@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode , useEffect} from 'react';
-import { Product, User, Conversation } from '@/types';
+import { Product, User, Conversation, Notification } from '@/types';
 import api from '../app/api';
 import {W} from '../app/api';
 
@@ -18,7 +18,8 @@ type AppContextType = {
   toggleFavorite: (productId: string) => Promise <void>;
   getProductById: (id: string) => Promise<Product | undefined>;
   conversations: Conversation[]; 
-  notifications: string[];
+  notifications: Notification[];
+  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
   fetchConversations: () => Promise<void>;
   notificationCount: number;
   setNotificationCount: React.Dispatch<React.SetStateAction<number>>;
@@ -35,7 +36,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [notificationCount, setNotificationCount] = useState(0);
-  const [notifications, setNotifications] = useState<string[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const isAuthenticated = !!user;
 
   const login = async (token: string) => {
@@ -171,6 +172,25 @@ useEffect(() => {
     }
   };
 
+  useEffect(() => {
+    if (!authToken || !isAuthenticated) return;
+
+    const fetchNotifications = async () => {
+      try {
+        const res = await api.get<Notification[]>('/notifications/');
+        setNotifications(res.data);
+        // Mets à jour le compteur avec le nombre de notifications non lues
+        const unread = res.data.filter(n => !n.is_read).length;
+        setNotificationCount(unread);
+      } catch (e) {
+        setNotifications([]);
+        setNotificationCount(0);
+      }
+    };
+
+    fetchNotifications();
+  }, [authToken, isAuthenticated]);
+
   return (
     <AppContext.Provider
       value={{
@@ -192,6 +212,7 @@ useEffect(() => {
         notificationCount,
         setNotificationCount,
         notifications,
+        setNotifications,
       }}
     >
       {children}

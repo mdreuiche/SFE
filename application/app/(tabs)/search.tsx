@@ -25,6 +25,7 @@ export default function SearchScreen() {
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedCity, setSelectedCity] = useState<string>('');
   
   // Optional: Debounce search queries to reduce API calls
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
@@ -47,18 +48,19 @@ export default function SearchScreen() {
     fetchCategories();
   }, []);
 
-  // Fetch products based on search and category filters
+  // Fetch products based on search, category, and city filters
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         // Build query parameters
         const params = new URLSearchParams();
         if (debouncedSearchQuery) params.append('query', debouncedSearchQuery);
         if (selectedCategory) params.append('categorie', selectedCategory.name);
-        
+        if (selectedCity) params.append('ville', selectedCity);
+
         const response = await api.get<Product[]>(`/products/?${params.toString()}`);
         setSearchResults(response.data);
       } catch (err) {
@@ -70,7 +72,7 @@ export default function SearchScreen() {
     };
 
     fetchProducts();
-  }, [debouncedSearchQuery, selectedCategory]);
+  }, [debouncedSearchQuery, selectedCategory, selectedCity]);
 
   const clearSearch = () => {
     setSearchQuery('');
@@ -162,6 +164,23 @@ export default function SearchScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryList}
           />
+        )}
+      </View>
+
+      {/* City Filter */}
+      <View style={styles.cityFilterContainer}>
+        <MapPin size={18} color={theme.colors.primary} style={{ marginRight: 6 }} />
+        <TextInput
+          style={styles.cityInput}
+          placeholder="Filter by city..."
+          placeholderTextColor={theme.colors.gray[500]}
+          value={selectedCity}
+          onChangeText={setSelectedCity}
+        />
+        {selectedCity.length > 0 && (
+          <TouchableOpacity onPress={() => setSelectedCity('')} style={styles.clearButton}>
+            <X size={18} color={theme.colors.gray[500]} />
+          </TouchableOpacity>
         )}
       </View>
 
@@ -275,6 +294,23 @@ const styles = StyleSheet.create({
   },
   categoryBadgeTextSelected: {
     color: theme.colors.white,
+  },
+  cityFilterContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    marginHorizontal: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+    ...theme.shadow.small,
+  },
+  cityInput: {
+    flex: 1,
+    height: 40,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.gray[900],
+    fontFamily: 'Inter-Regular',
   },
   resultsContainer: {
     flex: 1,

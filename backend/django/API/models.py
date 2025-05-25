@@ -172,14 +172,14 @@ from asgiref.sync import async_to_sync
 
 def create_notification(receiver, content):
     Notification.objects.create(receiver=receiver, message=content)
-    print(f"✅ Notification envoyée à {receiver.fullname}: {content}")
+    print(f"✅ Notification envoyee a {receiver.fullname} enregistree dans la base de donnees")
 
-    # Envoi en temps réel via WebSocket
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
-        f"user_{receiver.id}",  # même nom de groupe que dans NotificationConsumer
-        {
-            "type": "send_notification",
-            "message": content
-        }
-    )
+    # # Envoi en temps réel via WebSocket
+    # channel_layer = get_channel_layer()
+    # async_to_sync(channel_layer.group_send)(
+    #     f"user_{receiver.id}",  # même nom de groupe que dans NotificationConsumer
+    #     {
+    #         "type": "send_notification",
+    #         "message": content
+    #     }
+    # )

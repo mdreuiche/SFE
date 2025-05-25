@@ -96,7 +96,7 @@ class ProductSerializer(serializers.ModelSerializer):
     
     def validate_price(self, value):
         if value < 0:
-            raise serializers.ValidationError("Le prix doit être supérieur à 0.")
+            raise serializers.ValidationError("Le prix doit être supérieur ou egale à 0.")
         return value
 
     def validate_title(self, value):

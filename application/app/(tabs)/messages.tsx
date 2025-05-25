@@ -127,27 +127,8 @@ export default function MessagesScreen() {
           <ChevronLeft size={24} color={theme.colors.primary} />
         </TouchableOpacity>
         <Text style={styles.title}>Messages</Text>
-        <View style={styles.headerIcons}>
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={() => setSearchFocused(!searchFocused)}
-          >
-            {searchFocused ? (
-              <X size={22} color={theme.colors.gray[700]} />
-            ) : (
-              <Search size={22} color={theme.colors.gray[700]} />
-            )}
-          </TouchableOpacity>
-          {/* <TouchableOpacity style={styles.iconButton}>
-            <Filter size={22} color={theme.colors.gray[700]} />
-          </TouchableOpacity> */}
-          {/* <TouchableOpacity style={styles.iconButton}>
-            <View>
-              <Bell size={22} color={theme.colors.gray[700]} />
-              {hasNotifications && <View style={styles.notificationDot} />}
-            </View>
-          </TouchableOpacity> */}
-        </View>
+
+          
       </View>
 
       <Animated.View style={[styles.searchContainer, searchAnimatedStyle]}>
@@ -172,23 +153,23 @@ export default function MessagesScreen() {
     </Animated.View>
   );
 
-  const renderFilters = () => (
-    <View style={styles.filtersContainer}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScrollContent}>
-        {['all', 'unread', 'recent', 'archived'].map((filter) => (
-          <TouchableOpacity
-            key={filter}
-            style={[styles.filterChip, activeFilter === filter && styles.activeFilterChip]}
-            onPress={() => filterConversations(filter)}
-          >
-            <Text style={[styles.filterChipText, activeFilter === filter && styles.activeFilterChipText]}>
-              {filter.charAt(0).toUpperCase() + filter.slice(1)}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-    </View>
-  );
+  // const renderFilters = () => (
+  //   <View style={styles.filtersContainer}>
+  //     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScrollContent}>
+  //       {['all', 'unread', 'recent', 'archived'].map((filter) => (
+  //         <TouchableOpacity
+  //           key={filter}
+  //           style={[styles.filterChip, activeFilter === filter && styles.activeFilterChip]}
+  //           onPress={() => filterConversations(filter)}
+  //         >
+  //           <Text style={[styles.filterChipText, activeFilter === filter && styles.activeFilterChipText]}>
+  //             {filter.charAt(0).toUpperCase() + filter.slice(1)}
+  //           </Text>
+  //         </TouchableOpacity>
+  //       ))}
+  //     </ScrollView>
+  //   </View>
+  // );
 
 
   useEffect(() => {
@@ -244,7 +225,6 @@ export default function MessagesScreen() {
 
       {filteredConversations.length > 0 ? (
         <>
-          {renderFilters()}
           <FlatList
             data={filteredConversations}
             renderItem={({ item, index }) => (

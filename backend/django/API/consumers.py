@@ -23,13 +23,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.user = self.scope['user']
         self.room_group_name = f"user_chat_{self.user.id}"
 
+        print(f"{self.user} is connected to chat  in group : {self.room_group_name}")
+
         await self.channel_layer.group_add(
             self.room_group_name,
             self.channel_name
         )
         await self.accept()
 
-        print(self.room_group_name)
         await self.send(text_data=json.dumps({
             "type": "connection",
             "fullname": self.user.fullname,
@@ -50,7 +51,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return
 
         try:
-            print(text_data)
             data = json.loads(text_data)
             receiver_id = data.get('receiver_id')
             content = data.get('content')
@@ -127,8 +127,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
     
 #-----------------------------------------------------------------------------------------
 class NotificationConsumer(AsyncWebsocketConsumer):
-    #log console
-    print("we entered Notification Consumer")
     async def connect(self):
         # Récupère le token dans les query params
         query_string = self.scope['query_string'].decode()
@@ -150,7 +148,7 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
 
-        print(f'{self.user} is connected hhhhhh ')
+        print(f'{self.user} is connected to notifications ')
         self.group_name = f"user_{self.user.id}"
 
         await self.channel_layer.group_add(
@@ -169,7 +167,7 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     # Méthode appelée lorsqu'une notification est envoyée
     async def send_notification(self, event):
         #log console
-        print("we entred send notification function")
+        print(" send notification function")
         message = event.get('message', '')
         await self.send(text_data=json.dumps({
             'notification': message
