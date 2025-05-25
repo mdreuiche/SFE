@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react-native';
+import api from '../api'; // Assure-toi que le chemin d'importation est correct
 
 const ChangePasswordScreen = () => {
   const router = useRouter();
@@ -34,12 +35,15 @@ const ChangePasswordScreen = () => {
     setIsLoading(true);
     
     try {
-      // Add your password change API call here
-      // await changePassword(currentPassword, newPassword);
-      
+      await api.post('/change-password/', {
+        old_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+
       Alert.alert('Success', 'Password changed successfully');
       router.back();
-    }catch (error) {
+    } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to change password';
         Alert.alert('Error', message);
       } finally {

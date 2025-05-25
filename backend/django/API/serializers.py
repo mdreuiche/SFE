@@ -144,13 +144,8 @@ class EvaluationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Evaluation
         fields = ['id', 'rating', 'comment', 'evaluation_date', 'seller', 'buyer']
-        read_only_fields = ['buyer', 'evaluation_date']
+        read_only_fields = ['buyer', 'evaluation_date', 'seller']
 
-    def validate(self, data):
-        request_user = self.context['request'].user
-        if data['seller'] == request_user:
-            raise serializers.ValidationError("Vous ne pouvez pas évaluer votre propre profil.")
-        return data
     
 #Message serializer
 class MessageSerializer(serializers.ModelSerializer):

@@ -16,34 +16,14 @@ import api from '../api';
 const { width } = Dimensions.get('window');
 
 export default function ProfileScreen() {
-  const { userProducts, isAuthenticated,profile, logout } = useApp();
+  const { userProducts, isAuthenticated,profile, logout, conversations } = useApp();
   const router = useRouter();
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
-  // const [userProducts, setUserProducts] = useState<any[]>([]);
-
-  // const [profile, setProfile] = useState<any>(null);
-  // const fetchUserProfile = async () => {
-  //   try {
-  //     const response = await api.get('/profile/'); // adapte l'URL si besoin
-  //     setProfile(response.data);
-  //   } catch (error) {
-  //     // Gère l'erreur si besoin
-  //     setProfile(null);
-  //   }
-  // };
+  const unreadConversations = conversations.filter(conv => conv.unread_count > 0).length;
   
   useEffect(() => {
-  //   const fetchUserProducts = async () => {
-  //   try {
-  //     const res = await api.get('/user-products/'); 
-  //     setUserProducts(res.data);
-  //   } catch (e) {
-  //     setUserProducts([]);
-  //   }
-  // };
+  
     if (isAuthenticated) {
-      // fetchUserProfile();
-      // fetchUserProducts();
       
 
     }
@@ -246,7 +226,7 @@ export default function ProfileScreen() {
             <ChevronRight size={20} color={theme.colors.gray[400]} />
           </TouchableOpacity>
 
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={() => {
@@ -259,7 +239,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={styles.menuText}>Purchases</Text>
             <ChevronRight size={20} color={theme.colors.gray[400]} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <TouchableOpacity
             style={styles.menuItem}
@@ -281,16 +261,18 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/messages');
+              router.push({ pathname: '/messages', params: { from: 'profile' } })
             }}
           >
             <View style={styles.menuIcon}>
               <MessageSquare size={20} color={theme.colors.primary} />
             </View>
             <Text style={styles.menuText}>Messages</Text>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>3</Text>
-            </View>
+            {unreadConversations > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadConversations}</Text>
+              </View>
+            )}
             <ChevronRight size={20} color={theme.colors.gray[400]} />
           </TouchableOpacity>
         </Animated.View>

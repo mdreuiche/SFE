@@ -183,10 +183,14 @@ class EvaluationView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def post(self, request):
-        seller_id = request.data.get("seller")
+    def get(self, request, seller):
+        evaluation = Evaluation.objects.get(seller = seller, buyer = request.user)
+        serializer = EvaluationSerializer(evaluation)
+        return Response(serializer.data, status = status.HTTP_200_OK)
+
+    def post(self, request, seller):
         try:
-            seller = User.objects.get(id=seller_id)
+            seller = User.objects.get(id=seller)
         except User.DoesNotExist:
             return Response({"detail": "Vendeur introuvable."}, status=404)
 
@@ -202,8 +206,10 @@ class EvaluationView(APIView):
             serializer = EvaluationSerializer(data=request.data, context={"request": request})
 
         if serializer.is_valid():
-            serializer.save(buyer=request.user)
+            serializer.save(buyer=request.user, seller = seller)
             User.update_seller_rating(seller)
+            create_notification(seller, f"You have been evaluated by {request.user}")
+
             return Response(serializer.data, status=200)
         return Response(serializer.errors, status=400)
 

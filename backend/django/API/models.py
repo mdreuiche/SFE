@@ -104,7 +104,7 @@ class Evaluation(models.Model):
     id = models.AutoField(primary_key=True)
     rating = models.IntegerField(choices=[(1, '1'), (2, '2'), (3, '3'), (4, '4'), (5, '5')], default=1)
     comment = models.TextField()
-    evaluation_date = models.DateTimeField(auto_now_add=True)
+    evaluation_date = models.DateTimeField(auto_now=True)
     seller = models.ForeignKey(User, on_delete=models.CASCADE, related_name="reveived_evaluation")
     buyer = models.ForeignKey(User, on_delete=models.CASCADE, related_name = "given_evaluation")
 
@@ -167,6 +167,19 @@ class Notification(models.Model):
         return f"Notification for {self.recipient.username}: {self.message}"
 
 #fonction de la creation d'une notification
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+
 def create_notification(receiver, content):
     Notification.objects.create(receiver=receiver, message=content)
     print(f"✅ Notification envoyée à {receiver.fullname}: {content}")
+
+    # Envoi en temps réel via WebSocket
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f"user_{receiver.id}",  # même nom de groupe que dans NotificationConsumer
+        {
+            "type": "send_notification",
+            "message": content
+        }
+    )

@@ -7,71 +7,84 @@ import {
   Dimensions,
   Animated,
   Easing,
+  ScrollView,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Heart } from 'lucide-react-native';
+import { Heart, Star, MapPin, Clock, Layers } from 'lucide-react-native';
 import { theme } from '@/constants/theme';
 import { formatCurrency, formatDate } from '@/utils/formatters';
-import { Product } from '@/types';
+import { Product, Category } from '@/types';
 import { useApp } from '@/context/AppContext';
 import { BlurView } from 'expo-blur';
 import api from '../app/api';
-import {IP} from '../app/api';
+import { IP } from '../app/api';
 
-
-const { width } = Dimensions.get('window');
-const cardWidth = width / 2 - theme.spacing.lg;
+const screenWidth = Dimensions.get('window').width;
+const horizontalMargin = 16;
+const cardWidth = screenWidth - horizontalMargin * 2;
 
 const categoryColor: Record<string, string> = {
-  électronique: '#E3F2FD',
-  mobilier: '#F3E5F5',
-  vêtements: '#FFF3E0',
-  sport: '#E8F5E9',
-  autre: '#F5F5F5',
+  autre: '#E8F5E9',
+};
+
+const categoryIcon: Record<string, JSX.Element> = {
+  autre: <Layers size={14} color={theme.colors.gray[500]} />,
 };
 
 export interface ProductCardProps {
   product: Product;
   featured?: boolean;
-  style?: any; // or use specific style type like ViewStyle[]
+  style?: any;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
-  const {toggleFavorite, favoriteProducts } = useApp();
-  // const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const { toggleFavorite, favoriteProducts } = useApp();
   const isFavorite = favoriteProducts.includes(product.id.toString());
-  // const isFavorite = favoriteProducts.includes(product.id);
+  
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const scrollX = useRef(new Animated.Value(0)).current;
+
+  // Fetch categories on component mount
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await api.get('/categories/');
+        setCategories(response.data);
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  // Get category name from ID
+  const getCategoryName = (categoryId: string) => {
+    const category = categories.find(cat => cat.id === Number(categoryId));
+    return category ? category.name : 'Autre';
+  };
 
   const handlePress = () => {
     router.push({
       pathname: '/product/[id]',
-      params: { id: product.id.toString() }, // Ensure id is string
+      params: { id: product.id.toString() },
     });
   };
   
   const handleFavoritePress = async () => {
-    // await toggleFavorite(product.id);
-    // setIsFavorite((prev) => !prev);
     await toggleFavorite(product.id.toString());
   };
 
-  const isNew =
-    Date.now() - new Date(product.posted_date).getTime() < 1000 * 60 * 60 * 24 * 3;
-
-  const getBadgeLabel = () => {
-    if (product.views > 50) return '🔥 Populaire';
-    if (product.price > 1000) return '💎 Premium';
-    if (product.discount) return '🎁 Offre spéciale';
-    return null;
-  };
-
+  // Animation refs
   const badgeScale = useRef(new Animated.Value(0)).current;
   const popularity = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(20)).current;
   const scale = useRef(new Animated.Value(1)).current;
+  const heartScale = useRef(new Animated.Value(1)).current;
 
   const backgroundColor = categoryColor[product.category] || categoryColor.autre;
 
@@ -84,6 +97,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       }),
       Animated.spring(translateY, {
         toValue: 0,
+        friction: 8,
         useNativeDriver: true,
       }),
     ]).start();
@@ -92,20 +106,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   useEffect(() => {
     Animated.timing(popularity, {
       toValue: Math.min(product.views ?? 0, 100),
-      duration: 800,
+      duration: 1000,
       easing: Easing.out(Easing.exp),
       useNativeDriver: false,
     }).start();
-  }, [product]);
-
-  useEffect(() => {
-    if (getBadgeLabel()) {
-      Animated.spring(badgeScale, {
-        toValue: 1,
-        friction: 5,
-        useNativeDriver: true,
-      }).start();
-    }
   }, [product]);
 
   const handlePressIn = () => {
@@ -118,26 +122,56 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handlePressOut = () => {
     Animated.spring(scale, {
       toValue: 1,
+      friction: 3,
+      tension: 40,
       useNativeDriver: true,
     }).start();
   };
 
-  // useEffect(() => {
-  //   let mounted = true;
-  //   const checkFavorite = async () => {
-  //     try {
-  //       const res = await api.get(`/favorites/${product.id}/`);
-  //       // Si le backend retourne un objet favori, c'est true, sinon (tableau vide) false
-  //       if (mounted) {
-  //         setIsFavorite(res.data && typeof res.data === 'object' && !Array.isArray(res.data));
-  //       }
-  //     } catch (e) {
-  //       if (mounted) setIsFavorite(false);
-  //     }
-  //   };
-  //   checkFavorite();
-  //   return () => { mounted = false; };
-  // }, [product.id]);
+  const handleHeartPress = () => {
+    Animated.sequence([
+      Animated.spring(heartScale, {
+        toValue: 1.3,
+        useNativeDriver: true,
+      }),
+      Animated.spring(heartScale, {
+        toValue: 1,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    handleFavoritePress();
+  };
+
+  const renderPagination = () => {
+    if (!product.images || product.images.length <= 1) return null;
+    
+    return (
+      <View style={styles.pagination}>
+        {product.images.map((_, i) => {
+          const opacity = scrollX.interpolate({
+            inputRange: [
+              (i - 1) * cardWidth,
+              i * cardWidth,
+              (i + 1) * cardWidth,
+            ],
+            outputRange: [0.3, 1, 0.3],
+            extrapolate: 'clamp',
+          });
+          
+          return (
+            <Animated.View
+              key={i}
+              style={[
+                styles.paginationDot,
+                { opacity },
+                activeImageIndex === i && styles.paginationDotActive,
+              ]}
+            />
+          );
+        })}
+      </View>
+    );
+  };
 
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY }] }}>
@@ -149,47 +183,71 @@ export default function ProductCard({ product }: ProductCardProps) {
           onPressOut={handlePressOut}
           activeOpacity={0.9}
         >
-          <Image
-            source={{
-              uri:
-                product.images && product.images.length > 0
-                  ? `${IP}${
-                      product.images[0].image
-                    }`
-                  : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
+          <ScrollView 
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={styles.imageList}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { x: scrollX } }}],
+              { useNativeDriver: false },
+            )}
+            scrollEventThrottle={16}
+            onMomentumScrollEnd={(e) => {
+              const newIndex = Math.round(
+                e.nativeEvent.contentOffset.x / cardWidth
+              );
+              setActiveImageIndex(newIndex);
             }}
-            style={styles.image}
-            contentFit="cover"
-            transition={300}
-          />
+          >
+            {product.images && product.images.length > 0 ? (
+              product.images.map((imgObj, index) => (
+                <Image
+                  key={index}
+                  source={{ uri: `${IP}${imgObj.image}` }}
+                  style={styles.imageItem}
+                  contentFit="cover"
+                  transition={300}
+                />
+              ))
+            ) : (
+              <Image
+                source={{
+                  uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
+                }}
+                style={styles.imageItem}
+                contentFit="cover"
+                transition={300}
+              />
+            )}
+          </ScrollView>
 
-          <BlurView intensity={50} tint="light" style={styles.overlay}>
-            <Text style={styles.title} numberOfLines={1}>
+          {renderPagination()}
+
+          <BlurView intensity={20} tint="light" style={styles.overlay}>
+            <View style={styles.header}>
+              <View style={styles.categoryTag}>
+                {categoryIcon[product.category] || categoryIcon.autre}
+                <Text style={styles.categoryText}>{getCategoryName(product.category)}</Text>
+              </View>
+              <Text style={styles.price}>{formatCurrency(product.price)}</Text>
+            </View>
+            
+            <Text style={styles.title} numberOfLines={2}>
               {product.title}
             </Text>
-            <Text style={styles.price}>{formatCurrency(product.price)}</Text>
+            
             <View style={styles.footer}>
-              <Text style={styles.location}>{product.location}</Text>
-              <Text style={styles.date}>{formatDate(product.posted_date)}</Text>
+              <View style={styles.footerItem}>
+                <MapPin size={14} color={theme.colors.gray[600]} />
+                <Text style={styles.footerText}>{product.location}</Text>
+              </View>
+              <View style={styles.footerItem}>
+                <Clock size={14} color={theme.colors.gray[600]} />
+                <Text style={styles.footerText}>{formatDate(product.posted_date)}</Text>
+              </View>
             </View>
           </BlurView>
-
-          {isNew && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>🆕</Text>
-            </View>
-          )}
-
-          {getBadgeLabel() && (
-            <Animated.View
-              style={[
-                styles.dynamicBadge,
-                { transform: [{ scale: badgeScale }] },
-              ]}
-            >
-              <Text style={styles.dynamicBadgeText}>{getBadgeLabel()}</Text>
-            </Animated.View>
-          )}
 
           <View style={styles.popularityBarContainer}>
             <Animated.View
@@ -205,13 +263,15 @@ export default function ProductCard({ product }: ProductCardProps) {
             />
           </View>
 
-          <TouchableOpacity onPress={handleFavoritePress} style={styles.heart}>
-            <Heart
-              size={20}
-              color={isFavorite ? theme.colors.secondary : theme.colors.white}
-              fill={isFavorite ? theme.colors.secondary : 'none'}
-            />
-          </TouchableOpacity>
+          <Animated.View style={[styles.heartContainer, { transform: [{ scale: heartScale }] }]}>
+            <TouchableOpacity onPress={handleHeartPress} style={styles.heart}>
+              <Heart
+                size={20}
+                color={isFavorite ? theme.colors.error : theme.colors.white}
+                fill={isFavorite ? theme.colors.error : 'none'}
+              />
+            </TouchableOpacity>
+          </Animated.View>
         </TouchableOpacity>
       </Animated.View>
     </Animated.View>
@@ -221,97 +281,129 @@ export default function ProductCard({ product }: ProductCardProps) {
 const styles = StyleSheet.create({
   card: {
     width: cardWidth,
-    height: 220,
+    height: 260,
     borderRadius: 20,
     overflow: 'hidden',
     marginBottom: theme.spacing.lg,
     position: 'relative',
     ...theme.shadow.medium,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
   },
-  image: {
-    width: '100%',
-    height: '100%',
+  imageList: {
+    height: 180,
+    borderRadius: 20,
+  },
+  imageItem: {
+    width: cardWidth,
+    height: 180,
   },
   overlay: {
     position: 'absolute',
     bottom: 0,
-    width: '100%',
-    padding: theme.spacing.sm,
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    left: 0,
+    right: 0,
+    padding: theme.spacing.md,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  categoryTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
+  },
+  categoryText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    marginLeft: 4,
+    color: theme.colors.gray[800],
   },
   title: {
     fontFamily: 'Inter-SemiBold',
     fontSize: theme.fontSize.md,
     color: theme.colors.black,
+    marginVertical: 4,
+    lineHeight: 20,
   },
   price: {
     fontFamily: 'Inter-Bold',
-    fontSize: theme.fontSize.md,
+    fontSize: theme.fontSize.lg,
     color: theme.colors.primary,
-    marginVertical: 2,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: 8,
   },
-  location: {
+  footerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  footerText: {
     fontSize: theme.fontSize.xs,
     color: theme.colors.gray[700],
+    marginLeft: 4,
   },
-  date: {
-    fontSize: theme.fontSize.xs,
-    color: theme.colors.gray[600],
-  },
-  badge: {
+  heartContainer: {
     position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: theme.colors.secondary,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  badgeText: {
-    color: 'white',
-    fontSize: 10,
-    fontFamily: 'Inter-Bold',
+    top: 12,
+    right: 12,
   },
   heart: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    padding: 6,
-    borderRadius: 100,
-    ...theme.shadow.small,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    padding: 8,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dynamicBadge: {
+ 
+  pagination: {
     position: 'absolute',
-    bottom: 10,
-    left: 10,
-    backgroundColor: theme.colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    zIndex: 2,
+    bottom: 100,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  dynamicBadgeText: {
-    color: theme.colors.white,
-    fontSize: 10,
-    fontFamily: 'Inter-SemiBold',
+  paginationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(255,255,255,0.5)',
+    margin: 4,
+  },
+  paginationDotActive: {
+    backgroundColor: theme.colors.white,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   popularityBarContainer: {
     position: 'absolute',
     top: 0,
     left: 0,
-    height: 4,
+    height: 3,
     width: '100%',
-    backgroundColor: theme.colors.gray[300],
+    backgroundColor: 'rgba(255,255,255,0.3)',
   },
   popularityBar: {
     height: '100%',
     backgroundColor: theme.colors.primary,
-    borderTopLeftRadius: 4,
-    borderBottomRightRadius: 4,
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
   },
 });

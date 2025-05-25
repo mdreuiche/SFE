@@ -5,9 +5,9 @@ import { theme } from '@/constants/theme';
 import MessageItem from '@/components/MessageItem';
 import Button from '@/components/Button';
 import { useApp } from '@/context/AppContext';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, SlideInUp, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { MessageSquareX, Search, Filter, Bell, X, Loader } from 'lucide-react-native';
+import { MessageSquareX, Search, Filter, Bell, X, Loader, ChevronLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import api from '../api';
 import { IP } from '../api';
@@ -29,6 +29,7 @@ const enhancedColors = {
 
 export default function MessagesScreen() {
   const router = useRouter();
+  const { from } = useLocalSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const { conversations, fetchConversations, isAuthenticated } = useApp();
@@ -110,9 +111,21 @@ export default function MessagesScreen() {
     }
   };
 
+  const handleGoBack = () => {
+    if (from === 'profile') {
+      router.push('/profile');
+    } else {
+      router.back();
+    }
+  };
+
   const renderHeader = () => (
     <Animated.View style={[styles.header, headerAnimatedStyle]}>
       <View style={styles.headerTopRow}>
+        {/* Bouton de retour */}
+        <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
+          <ChevronLeft size={24} color={theme.colors.primary} />
+        </TouchableOpacity>
         <Text style={styles.title}>Messages</Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity
@@ -125,15 +138,15 @@ export default function MessagesScreen() {
               <Search size={22} color={theme.colors.gray[700]} />
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
+          {/* <TouchableOpacity style={styles.iconButton}>
             <Filter size={22} color={theme.colors.gray[700]} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
+          </TouchableOpacity> */}
+          {/* <TouchableOpacity style={styles.iconButton}>
             <View>
               <Bell size={22} color={theme.colors.gray[700]} />
               {hasNotifications && <View style={styles.notificationDot} />}
             </View>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
       </View>
 
@@ -177,34 +190,6 @@ export default function MessagesScreen() {
     </View>
   );
 
-  // Déplace la logique de récupération dans une fonction
-  // const fetchConversations = async () => {
-  //   try {
-  //     setRefreshing(true);
-  //     setLoading(true);
-  //     const res = await api.get('/conversations/');
-  //     const mapped: Conversation[] = res.data.map((conv: Conversation) => ({
-  //       ...conv,
-  //       receiver_avatar: conv.receiver_avatar.startsWith('http') ? conv.receiver_avatar : `${IP}${conv.receiver_avatar}`,
-  //       product: conv.product && conv.product.image
-  //         ? { 
-  //             ...conv.product,
-  //             image: conv.product.image.startsWith('http')
-  //               ? conv.product.image
-  //               : `${IP}${conv.product.image}`,
-  //           }
-  //         : conv.product,
-  //     }));
-  //     setConversations(mapped);
-  //     setFilteredConversations(mapped);
-  //   } catch (e) {
-  //     setConversations([]);
-  //     setFilteredConversations([]);
-  //   } finally {
-  //     setLoading(false);
-  //     setRefreshing(false);
-  //   }
-  // };
 
   useEffect(() => {
     fetchConversations();
@@ -274,11 +259,6 @@ export default function MessagesScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={fetchConversations} />
             }
           />
-          <TouchableOpacity style={styles.fabButton} onPress={navigateToNewMessage}>
-            <LinearGradient colors={enhancedColors.gradient.primary as [string, string]} style={styles.fabGradient}>
-              <Text style={styles.fabIcon}>+</Text>
-            </LinearGradient>
-          </TouchableOpacity>
         </>
       ) : (
         <Animated.View entering={FadeIn.duration(400)} style={styles.emptyContainer}>
@@ -511,5 +491,9 @@ const styles = StyleSheet.create({
   },
   activeFilterChipText: {
     color: theme.colors.white,
+  },
+  backButton: {
+    marginRight: 12,
+    padding: 4,
   },
 });

@@ -1,5 +1,5 @@
 from django.urls import path
-from .AuthenticationViews import RegisterView, LoginView,SendResetOTPView, VerifyResetOTPView, ResetPasswordView
+from .AuthenticationViews import RegisterView, LoginView,SendResetOTPView, VerifyResetOTPView, ResetPasswordView, ChangePasswordView
 from .userViews import UserView,UserProductsView, NotificationList
 from .views import ProductsView, CategoryView, ProductView, SellerView, FavoritesView
 from .userViews import DeleteProductImageView, FavoriteProductsView, EvaluationView, Get_Send_MessageView, ConversationListView, ConversationDetailView,Mark_Messages_ReadView
@@ -36,7 +36,7 @@ urlpatterns = [
     path("favorites/<int:product_id>/",FavoritesView.as_view(), name = "favorite-products" ),
     #-------------------------------------------------------------------------------------------------
     #Endpoint for rating a seller by his product
-    path("user-evaluation/", EvaluationView.as_view(), name = "evaluation"),
+    path("user-evaluation/<int:seller>/", EvaluationView.as_view(), name = "evaluation"),
     #-------------------------------------------------------------------------------------------------
     #Enpoint for getting/sending messages 
     path("get-messages/<int:receiver_id>/", Get_Send_MessageView.as_view()), 
@@ -53,6 +53,7 @@ urlpatterns = [
     path('password-reset/send-otp/', SendResetOTPView.as_view(), name='send_reset_otp'),
     path('password-reset/verify-otp/', VerifyResetOTPView.as_view(), name='verify_reset_otp'),
     path('password-reset/reset/', ResetPasswordView.as_view(), name='reset_password'), 
+    path('change-password/', ChangePasswordView.as_view()),
     #-------------------------------------------------------------------------------------------------
     # Les endpoints pour obtenir et rafraichir un token
     path('token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),   

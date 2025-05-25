@@ -55,7 +55,7 @@ export default function ListingsScreen() {
       <View style={styles.listingMeta}>
         {item.sold === false && (
           <>
-            <Text style={styles.listingViews}>{item.views || 0} views</Text>
+            {/* <Text style={styles.listingViews}>{item.views || 0} views</Text> */}
             <View style={[styles.statusBadge, { backgroundColor: '#E3F2FD' }]}>
               <Text style={[styles.statusText, { color: theme.colors.primary }]}>Active</Text>
             </View>
