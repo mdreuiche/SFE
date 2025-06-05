@@ -2,8 +2,8 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router'; // Ajoute cette ligne si tu utilises expo-router
 
-export const IP = 'http://192.168.1.11:8000';
-export const W = 'ws://192.168.1.11:8000';
+export const IP = 'http://192.168.51.164:8000';
+export const W = 'ws://192.168.51.164:8000';
 const BASE_URL = `${IP}/app`; 
 
 

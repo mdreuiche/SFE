@@ -8,10 +8,11 @@ import {
   TouchableOpacity,
   Dimensions,
   ActivityIndicator,
-  RefreshControl
+  RefreshControl,
+  FlatList
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Bell, ChevronRight, MapPin, Sliders } from 'lucide-react-native';
+import { Search, Bell, ChevronRight, MapPin, Sliders, Tag, BookOpen, Car, Dumbbell, Shirt, Smartphone, Sofa, ToyBrick, TreePine, Utensils, Wrench } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { theme } from '@/constants/theme';
 import ProductCard from '@/components/ProductCard';
@@ -27,7 +28,7 @@ const HEADER_EXPANDED_HEIGHT = 100;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { isAuthenticated, user , profile, notificationCount} = useApp();
+  const { isAuthenticated, user, profile, notificationCount } = useApp();
   const [products, setProducts] = useState<Product[]>([]);
   // State management with proper types
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -62,6 +63,34 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+
+  const getCategoryIcon = (categoryName: string) => {
+    switch (categoryName.toLowerCase()) {
+      case 'electronics':
+        return Smartphone;
+      case 'furniture':
+        return Sofa;
+      case 'clothing':
+        return Shirt;
+      case 'books':
+        return BookOpen;
+      case 'sports':
+        return Dumbbell;
+      case 'toys':
+        return ToyBrick;
+      case 'kitchen':
+        return Utensils;
+      case 'tools':
+        return Wrench;
+      case 'garden':
+        return TreePine;
+      case 'automotive':
+        return Car;
+      default:
+        return Tag;
     }
   };
 
@@ -184,41 +213,26 @@ export default function HomeScreen() {
           {/* Spacer for animated header */}
           <View style={styles.spacer} />
 
-          {/* Header Content with Greeting */}
-          <View style={styles.header}>
+          <View style={styles.headerCard}>
             <View>
-              <Text style={styles.greeting}>
-                {isAuthenticated ? `Welcome back, ${profile?.fullname.split(' ')[0]}!` : 'Discover amazing finds'}
+              <Text style={styles.greetingCard}>
+                
+                {isAuthenticated ? `Hey ${profile?.fullname.split(' ')[0]} 👋` : 'Welcome to Ecoshare'}
               </Text>
-              <View style={styles.locationContainer}>
-                <MapPin size={16} color={theme.colors.primary} />
-                <Text style={styles.locationText}>Here you will find what you need</Text>
+              <View style={styles.locationContainerCard}>
+                <MapPin size={16} color="white" />
+                <Text style={styles.locationTextCard}>Find what you need near you</Text>
               </View>
             </View>
 
-            {/* Notification or Sign In Button */}
             {isAuthenticated ? (
-              <TouchableOpacity style={styles.notificationButton} onPress={navigateToNotifications}>
+              <TouchableOpacity style={styles.notificationCard} onPress={navigateToNotifications}>
                 {notificationCount > 0 && (
-                  <View style={{
-                    position: 'absolute',
-                    top: 6,
-                    right: 6,
-                    backgroundColor: 'red',
-                    borderRadius: 8,
-                    minWidth: 16,
-                    height: 16,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    paddingHorizontal: 4,
-                    zIndex: 2,
-                  }}>
-                    <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
-                      {notificationCount}
-                    </Text>
+                  <View style={styles.notificationBadgeCard}>
+                    <Text style={styles.notificationTextCard}>{notificationCount}</Text>
                   </View>
                 )}
-                <Bell size={24} color={theme.colors.white} />
+                <Bell size={22} color="white" />
               </TouchableOpacity>
             ) : (
               <Button
@@ -226,68 +240,62 @@ export default function HomeScreen() {
                 variant="primary"
                 size="small"
                 onPress={navigateToAuth}
-                style={styles.authButton}
+                style={styles.authButtonCard}
               />
             )}
           </View>
 
-          {/* Search Bar */}
-          <TouchableOpacity
-            style={styles.searchContainer}
-            activeOpacity={0.9}
-            onPress={navigateToSearch}
-          >
-            <View style={styles.searchInput}>
-              <Search size={18} color={theme.colors.gray[400]} />
-              <Text style={styles.searchPlaceholder}>Search for items, brands...</Text>
-            </View>
-            <View style={styles.filterButton}>
-              <Sliders size={18} color={theme.colors.white} />
-            </View>
-          </TouchableOpacity>
-
           {/* Categories Section */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Categories</Text>
-              <TouchableOpacity
-                style={styles.seeAllButton}
-              // onPress={navigateToCategory}
-              >
-                <Text style={styles.seeAllText}>See all</Text>
-                <ChevronRight size={16} color={theme.colors.primary} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Horizontal Categories List */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoriesContainer}
-            >
-              {categories.map((category, index) => (
-                <CategoryItem
-                  key={category.id}
-                  category={category}
-                  isSelected={selectedCategory?.id === category.id}
-                  onPress={() => handleCategoryPress(category)}
-                  isFirst={index === 0}
-                  isLast={index === categories.length - 1}
-                />
-              ))}
-            </ScrollView>
+          <View style={styles.categoriesContainer}>
+            <Text style={styles.sectionHeader}>Categories</Text>
+            {loading && !categories.length ? (
+              <ActivityIndicator color={theme.colors.primary} size="small" />
+            ) : (
+              <FlatList
+                horizontal
+                data={categories}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => {
+                  // Get icon for each category
+                  const CategoryIcon = getCategoryIcon(item.name);
+                  return (
+                    <TouchableOpacity
+                      style={[
+                        styles.categoryCard,
+                        selectedCategory?.id === item.id && styles.categoryCardSelected,
+                      ]}
+                      onPress={() => handleCategoryPress(item)}
+                    >
+                      <View style={[
+                        styles.categoryIconContainer,
+                        selectedCategory?.id === item.id && styles.categoryIconContainerSelected
+                      ]}>
+                        <CategoryIcon
+                          size={20}
+                          color={selectedCategory?.id === item.id ? theme.colors.white : theme.colors.primary}
+                        />
+                      </View>
+                      <Text style={[
+                        styles.categoryText,
+                        selectedCategory?.id === item.id && styles.categoryTextSelected,
+                      ]}>
+                        {item.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                }}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryList}
+              />
+            )}
           </View>
-
           {/* Products Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
-                {selectedCategory ? `${selectedCategory.name} Items` : 'Products'}
+                {selectedCategory ? `${selectedCategory.name} Items` : 'All Products'}
               </Text>
-              <TouchableOpacity style={styles.seeAllButton}>
-                <Text style={styles.seeAllText}>See all</Text>
-                <ChevronRight size={16} color={theme.colors.primary} />
-              </TouchableOpacity>
+
             </View>
 
             {products.filter(p => !p.sold).length > 0 ? (
@@ -329,7 +337,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.white,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     overflow: 'hidden',
@@ -337,7 +345,7 @@ const styles = StyleSheet.create({
   },
   headerGradient: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.white,
     opacity: 0.9,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
@@ -345,97 +353,172 @@ const styles = StyleSheet.create({
   spacer: {
     height: HEADER_EXPANDED_HEIGHT - 100,
   },
-  header: {
+  headerCard: {
+    backgroundColor: theme.colors.primary,
+    padding: 20,
+    borderRadius: 16,
+    margin: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 24,
-    zIndex: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 5,
   },
-  greeting: {
-    fontFamily: 'Poppins-SemiBold',
-    fontSize: 22,
-    color: theme.colors.white,
-    lineHeight: 30,
+
+  greetingCard: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'white',
   },
-  locationContainer: {
+
+  locationContainerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 4,
   },
-  locationText: {
-    fontFamily: 'Inter-Medium',
+
+  locationTextCard: {
+    marginLeft: 6,
     fontSize: 14,
-    color: theme.colors.white,
-    marginLeft: 4,
+    color: 'white',
   },
-  notificationButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
+
+  notificationCard: {
+    padding: 8,
     position: 'relative',
   },
+
+  notificationBadgeCard: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: 'red',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+    zIndex: 1,
+  },
+
+  notificationTextCard: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  authButtonCard: {
+    backgroundColor: theme.colors.primaryDark,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    alignItems: 'center',
+  },
+
+
   authButton: {
     backgroundColor: theme.colors.black,
     borderWidth: 0,
   },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 24,
+
+
+
+
+  categoriesContainer: {
     marginBottom: 24,
   },
-  searchInput: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.white,
-    borderRadius: 12,
+  sectionHeader: {
+    fontSize: 18,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.colors.black,
+    marginBottom: 16,
+    marginLeft: 16,
+  },
+  categoryList: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingBottom: 8,
+  },
+  categoryCard: {
+    width: 100,
+    height: 100,
+    borderRadius: 16,
+    backgroundColor: theme.colors.white,
     marginRight: 12,
-    shadowColor: theme.colors.gray[900],
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  searchPlaceholder: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: theme.colors.gray[400],
-    marginLeft: 8,
-  },
-  filterButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: theme.colors.primaryDark,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: theme.colors.primaryDark,
-    shadowOffset: { width: 0, height: 4 },
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  categoryCardSelected: {
+    backgroundColor: theme.colors.primary,
+    shadowColor: theme.colors.primary,
     shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 4,
   },
+  categoryIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primary + '10',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  categoryIconContainerSelected: {
+    backgroundColor: theme.colors.primary + '30',
+  },
+  categoryText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Medium',
+    color: theme.colors.gray[800],
+    textAlign: 'center',
+  },
+  categoryTextSelected: {
+    color: theme.colors.white,
+    fontFamily: 'Inter-SemiBold',
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.round,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    marginRight: theme.spacing.sm,
+  },
+  categoryBadgeSelected: {
+    backgroundColor: theme.colors.primary,
+  },
+  categoryBadgeText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.gray[800],
+    marginLeft: theme.spacing.sm,
+    fontFamily: 'Inter-Medium',
+  },
+  categoryBadgeTextSelected: {
+    color: theme.colors.white,
+  },
+
   scrollContent: {
     paddingBottom: 48,
   },
   section: {
     marginBottom: 24,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 16,
-  },
+
   sectionTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: 18,
@@ -451,9 +534,7 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     marginRight: 4,
   },
-  categoriesContainer: {
-    paddingHorizontal: 20,
-  },
+
   horizontalScroll: {
     paddingHorizontal: 20,
   },

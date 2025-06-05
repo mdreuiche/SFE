@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import MessageItem from '@/components/MessageItem';
 import Button from '@/components/Button';
 import { useApp } from '@/context/AppContext';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import Animated, { FadeIn, SlideInUp, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { MessageSquareX, Search, Filter, Bell, X, Loader, ChevronLeft } from 'lucide-react-native';
+import Animated, { FadeIn, SlideInUp, useSharedValue, withSpring } from 'react-native-reanimated';
+import { MessageSquareX, Loader, ChevronLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import api from '../api';
-import { IP } from '../api';
 import { Conversation } from '@/types';
 
 // Enhanced blue colors from your theme
@@ -30,14 +28,12 @@ const enhancedColors = {
 export default function MessagesScreen() {
   const router = useRouter();
   const { from } = useLocalSearchParams();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchQuery] = useState('');
+  const [searchFocused] = useState(false);
   const { conversations, fetchConversations, isAuthenticated } = useApp();
   const [filteredConversations, setFilteredConversations] = useState<Conversation[]>([]);
-  const [activeFilter, setActiveFilter] = useState('all');
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false); // ← Ajoute ce state
-  const [hasNotifications, setHasNotifications] = useState(true);
+  const [refreshing] = useState(false);
 
   // Animation values
   const headerHeight = useSharedValue(60);
@@ -81,36 +77,6 @@ export default function MessagesScreen() {
     handleSearch();
   }, [searchFocused]);
 
-  const headerAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      height: headerHeight.value,
-    };
-  });
-
-  const searchAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: searchBarOpacity.value,
-      transform: [{ translateY: (1 - searchBarOpacity.value) * -20 }],
-    };
-  });
-
-  const filterConversations = (filterType: string) => {
-    setActiveFilter(filterType);
-
-    switch (filterType) {
-      case 'unread':
-        setFilteredConversations(conversations.filter(conv => conv.unread));
-        break;
-      case 'recent':
-        setFilteredConversations([...conversations].sort((a, b) =>
-          new Date(b.lastMessageTimestamp).getTime() - new Date(a.lastMessageTimestamp).getTime()
-        ));
-        break;
-      default:
-        setFilteredConversations(conversations);
-    }
-  };
-
   const handleGoBack = () => {
     if (from === 'profile') {
       router.push('/profile');
@@ -118,59 +84,18 @@ export default function MessagesScreen() {
       router.back();
     }
   };
-
   const renderHeader = () => (
-    <Animated.View style={[styles.header, headerAnimatedStyle]}>
-      <View style={styles.headerTopRow}>
-        {/* Bouton de retour */}
+    <View style={styles.header}>
+      <View style={styles.headerContent}>
         <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
           <ChevronLeft size={24} color={theme.colors.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Messages</Text>
-
-          
-      </View>
-
-      <Animated.View style={[styles.searchContainer, searchAnimatedStyle]}>
-        <View style={styles.searchInputContainer}>
-          <Search size={18} color={theme.colors.gray[400]} style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search messages..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor={theme.colors.gray[400]}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-          />
-          {searchQuery !== '' && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <X size={18} color={theme.colors.gray[400]} />
-            </TouchableOpacity>
-          )}
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>Messages</Text>
         </View>
-      </Animated.View>
-    </Animated.View>
+      </View>
+    </View>
   );
-
-  // const renderFilters = () => (
-  //   <View style={styles.filtersContainer}>
-  //     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScrollContent}>
-  //       {['all', 'unread', 'recent', 'archived'].map((filter) => (
-  //         <TouchableOpacity
-  //           key={filter}
-  //           style={[styles.filterChip, activeFilter === filter && styles.activeFilterChip]}
-  //           onPress={() => filterConversations(filter)}
-  //         >
-  //           <Text style={[styles.filterChipText, activeFilter === filter && styles.activeFilterChipText]}>
-  //             {filter.charAt(0).toUpperCase() + filter.slice(1)}
-  //           </Text>
-  //         </TouchableOpacity>
-  //       ))}
-  //     </ScrollView>
-  //   </View>
-  // );
-
 
   useEffect(() => {
     fetchConversations();
@@ -266,7 +191,6 @@ export default function MessagesScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -275,52 +199,26 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[200],
     backgroundColor: theme.colors.white,
-    overflow: 'hidden',
   },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerIcons: {
+  headerContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  iconButton: {
-    padding: 8,
-    marginLeft: 8,
-    borderRadius: 8,
-    backgroundColor: theme.colors.gray[100],
+  backButton: {
+    marginRight: theme.spacing.sm,
+  },
+  titleContainer: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   title: {
     fontFamily: 'Poppins-Bold',
     fontSize: theme.fontSize.xl,
     color: theme.colors.black,
-  },
-  searchContainer: {
-    marginTop: theme.spacing.md,
-    paddingBottom: theme.spacing.md,
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.gray[100],
-    borderRadius: 12,
-    paddingHorizontal: theme.spacing.md,
-    height: 40,
-  },
-  searchIcon: {
-    marginRight: theme.spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: 'Inter-Regular',
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.gray[800],
-    height: '100%',
   },
   listContent: {
     paddingBottom: theme.spacing.xxl,
@@ -398,28 +296,6 @@ const styles = StyleSheet.create({
     color: theme.colors.white,
     fontFamily: 'Poppins-SemiBold',
   },
-  fabButton: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-    elevation: 5,
-    shadowColor: theme.colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-  },
-  fabGradient: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fabIcon: {
-    fontSize: 30,
-    color: theme.colors.white,
-    fontWeight: 'bold',
-  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -435,45 +311,5 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Medium',
     fontSize: theme.fontSize.md,
     color: theme.colors.gray[600],
-  },
-  notificationDot: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.error,
-  },
-  filtersContainer: {
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.gray[200],
-  },
-  filtersScrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: 20,
-    backgroundColor: theme.colors.gray[100],
-  },
-  activeFilterChip: {
-    backgroundColor: theme.colors.primary,
-  },
-  filterChipText: {
-    fontFamily: 'Inter-Medium',
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.gray[700],
-  },
-  activeFilterChipText: {
-    color: theme.colors.white,
-  },
-  backButton: {
-    marginRight: 12,
-    padding: 4,
   },
 });

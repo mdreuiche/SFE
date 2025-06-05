@@ -115,7 +115,7 @@ const HelpScreen = () => {
         >
           <TouchableOpacity 
             style={styles.searchButton}
-            onPress={() => router.push('/help/search')}
+           // onPress={() => router.push('/help/search')}
           >
             <Text style={styles.searchText}>Search help articles...</Text>
           </TouchableOpacity>
@@ -132,7 +132,7 @@ const HelpScreen = () => {
               <TouchableOpacity
                 key={link.id}
                 style={styles.quickLink}
-                onPress={() => router.push(`/help/${link.id}`)}
+                // onPress={() => router.push(`/help/${link.id}`)}
               >
                 <View style={styles.quickLinkIcon}>
                   {link.icon}

@@ -185,7 +185,6 @@ export default function ConversationScreen() {
           {/* Affiche le produit épinglé si trouvé */}
           {product && product.images && product.images.length > 0 && (
             <TouchableOpacity
-              style={styles.productContainer}
               activeOpacity={0.7}
               onPress={() => router.push(`/product/${product.id}`)}
             >
@@ -198,9 +197,7 @@ export default function ConversationScreen() {
                 style={styles.productImage}
                 contentFit="cover"
               />
-              <Text style={styles.productTitle} numberOfLines={1}>
-                {product.title}
-              </Text>
+              
             </TouchableOpacity>
           )}
           <Text style={[styles.messageTime, isUser ? styles.userMessageTime : styles.otherMessageTime]}>
@@ -388,7 +385,7 @@ const styles = StyleSheet.create({
     color: theme.colors.black,
   },
   productContainer: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.primaryDark,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[200],
     padding: theme.spacing.md,
@@ -400,19 +397,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   productImage: {
-    width: 60,
-    height: 60,
-  },
-  productInfo: {
-    flex: 1,
-    padding: theme.spacing.sm,
-    justifyContent: 'center',
-  },
-  productTitle: {
-    fontFamily: 'Inter-Medium',
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.gray[800],
-  },
+  width: 150,
+  height: 150,
+  borderRadius: theme.borderRadius.md,
+  marginBottom: theme.spacing.sm,
+},
+
+ 
   messagesContainer: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.md,

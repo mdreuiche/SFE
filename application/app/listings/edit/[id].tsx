@@ -206,33 +206,38 @@ export default function EditProductScreen() {
 
       
 
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.pickerContainer}>
-        <Picker
-          selectedValue={category}
-          onValueChange={(itemValue: string) => setCategory(itemValue)}
-          style={styles.picker}
-        >
-          <Picker.Item label="Select a category" value="" />
-          {categories.map(cat => (
-            <Picker.Item key={cat.id} label={cat.name} value={cat.id.toString()} />
-          ))}
-        </Picker>
-      </View>
+     <View style={styles.fieldGroup}>
+  <Text style={styles.label}>Category</Text>
+  <View style={styles.pickerContainer}>
+    <Picker
+      selectedValue={category}
+      onValueChange={(itemValue: string) => setCategory(itemValue)}
+      style={styles.picker}
+    >
+      <Picker.Item label="Select a category" value="" />
+      {categories.map(cat => (
+        <Picker.Item key={cat.id} label={cat.name} value={cat.id.toString()} />
+      ))}
+    </Picker>
+  </View>
+</View>
 
-      <Text style={styles.label}>Condition</Text>
-      <View style={styles.pickerContainer}>
-        <Picker
-          selectedValue={status}
-          onValueChange={(itemValue: string) => setStatus(itemValue)}
-          style={styles.picker}
-        >
-          <Picker.Item label="Select condition" value="" />
-          {conditions.map(cond => (
-            <Picker.Item key={cond} label={cond} value={cond} />
-          ))}
-        </Picker>
-      </View>
+<View style={styles.fieldGroup}>
+  <Text style={styles.label}>Condition</Text>
+  <View style={styles.pickerContainer}>
+    <Picker
+      selectedValue={status}
+      onValueChange={(itemValue: string) => setStatus(itemValue)}
+      style={styles.picker}
+    >
+      <Picker.Item label="Select condition" value="" />
+      {conditions.map(cond => (
+        <Picker.Item key={cond} label={cond} value={cond} />
+      ))}
+    </Picker>
+  </View>
+</View>
+
 
       <Text style={styles.label}>Images</Text>
       <View style={styles.imagesContainer}>
@@ -430,6 +435,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginBottom: 16,
   },
+  
   dropdown: {
     borderWidth: 1,
     borderColor: theme.colors.gray[300],
@@ -443,6 +449,20 @@ const styles = StyleSheet.create({
   dropdownText: {
     fontSize: 15,
     color: theme.colors.black,
+  },
+    fieldGroup: {
+    marginBottom: 20,
+  },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#fff',
+  },
+  picker: {
+    height: 50,
+    width: '100%',
   },
   dropdownList: {
     position: 'absolute',
@@ -489,17 +509,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
-  pickerContainer: {
-    borderWidth: 1,
-    borderColor: theme.colors.gray[300],
-    borderRadius: 8,
-    marginBottom: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F9F9F9',
-  },
-  picker: {
-    height: 45,
-    width: '100%',
-  },
+
+  
 });

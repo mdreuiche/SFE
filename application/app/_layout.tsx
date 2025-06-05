@@ -19,6 +19,7 @@ import { SplashScreen } from 'expo-router';
 import { AppProvider } from '@/context/AppContext';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 // Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
@@ -54,13 +55,14 @@ export default function RootLayout() {
       <AppProvider>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="product/[id]" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="conversation/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="product/[id]" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="conversation/[id]" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="auth/login" options={{ presentation: 'modal' }} />
           <Stack.Screen name="auth/register" options={{ presentation: 'modal' }} />
           <Stack.Screen name="+not-found" options={{ title: 'Oops!' }} />
         </Stack>
         <StatusBar style="auto" />
+        <Toast />
       </AppProvider>
     </GestureHandlerRootView>
   );

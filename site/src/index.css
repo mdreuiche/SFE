@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans bg-surface-50 text-surface-900 antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-medium tracking-tight;
+  }
+
+  h1 {
+    @apply text-3xl leading-[1.2];
+  }
+
+  h2 {
+    @apply text-2xl leading-[1.2];
+  }
+
+  h3 {
+    @apply text-xl leading-[1.2];
+  }
+
+  p, li, blockquote {
+    @apply leading-[1.5];
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+
+  .btn-primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary-600 text-white hover:bg-secondary-700 focus:ring-secondary-500;
+  }
+
+  .btn-accent {
+    @apply bg-accent-600 text-white hover:bg-accent-700 focus:ring-accent-500;
+  }
+
+  .btn-outline {
+    @apply border border-surface-300 bg-white text-surface-700 hover:bg-surface-50 focus:ring-surface-500;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-surface-700 hover:bg-surface-100 focus:ring-surface-500;
+  }
+
+  .btn-danger {
+    @apply bg-error-600 text-white hover:bg-error-700 focus:ring-error-500;
+  }
+
+  .card {
+    @apply rounded-lg bg-white shadow-soft;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-surface-300 px-3 py-2 text-sm text-surface-900 placeholder-surface-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500;
+  }
+
+  .select {
+    @apply w-full rounded-md border border-surface-300 px-3 py-2 text-sm text-surface-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-green {
+    @apply bg-success-100 text-success-800;
+  }
+
+  .badge-blue {
+    @apply bg-secondary-100 text-secondary-800;
+  }
+
+  .badge-purple {
+    @apply bg-accent-100 text-accent-800;
+  }
+
+  .badge-yellow {
+    @apply bg-warning-100 text-warning-800;
+  }
+
+  .badge-red {
+    @apply bg-error-100 text-error-800;
+  }
+
+  .badge-gray {
+    @apply bg-surface-100 text-surface-800;
+  }
+}

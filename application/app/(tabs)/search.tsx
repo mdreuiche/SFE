@@ -7,15 +7,23 @@ import {
   FlatList, 
   TouchableOpacity, 
   Image,
-  ActivityIndicator
+  ActivityIndicator,
+  Dimensions,
+  Animated
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search as SearchIcon, X, Tag, MapPin, Gift } from 'lucide-react-native';
+import { Search as SearchIcon, X, Tag, MapPin, Gift, ChevronRight } from 'lucide-react-native';
 import { Product, Category } from '@/types';
 import { theme } from '@/constants/theme';
 import api from '../api';
 import {IP} from '../api';
-import { useDebounce } from '../../hooks/useDebounce'; // Optional debounce hook
+import { useDebounce } from '../../hooks/useDebounce'; 
+import { KeyboardAvoidingView, Platform } from 'react-native';
+import ProductCard from '@/components/ProductCard';
+
+const { width } = Dimensions.get('window');
+const CARD_WIDTH = width * 0.9;
+const CARD_MARGIN = width * 0.05;
 
 export default function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -26,11 +34,10 @@ export default function SearchScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string>('');
+  const scrollX = new Animated.Value(0);
   
-  // Optional: Debounce search queries to reduce API calls
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
-  // Fetch categories on mount
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -48,14 +55,12 @@ export default function SearchScreen() {
     fetchCategories();
   }, []);
 
-  // Fetch products based on search, category, and city filters
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
         setError(null);
 
-        // Build query parameters
         const params = new URLSearchParams();
         if (debouncedSearchQuery) params.append('query', debouncedSearchQuery);
         if (selectedCategory) params.append('categorie', selectedCategory.name);
@@ -110,126 +115,132 @@ export default function SearchScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Search Bar */}
-      <View style={styles.searchBar}>
-        <SearchIcon size={20} color={theme.colors.primary} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search for items..."
-          placeholderTextColor={theme.colors.gray[500]}
-          value={searchQuery}
-          onChangeText={(text) => {
-            setSearchQuery(text);
-            setIsSearchActive(!!text);
-          }}
-          onFocus={() => setIsSearchActive(true)}
-        />
-        {isSearchActive && (
-          <TouchableOpacity onPress={clearSearch} style={styles.clearButton}>
-            <X size={20} color={theme.colors.gray[500]} />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* Categories */}
-      <View style={styles.categoryContainer}>
-        <Text style={styles.categoryTitle}>Categories</Text>
-        {loading && !categories.length ? (
-          <ActivityIndicator color={theme.colors.primary} />
-        ) : (
-          <FlatList
-            horizontal
-            data={categories}
-            keyExtractor={(item) => item.id.toString()}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={[
-                  styles.categoryBadge,
-                  selectedCategory?.id === item.id && styles.categoryBadgeSelected,
-                ]}
-                onPress={() => handleCategoryPress(item)}
-              >
-                <Tag size={16} color={selectedCategory?.id === item.id ? theme.colors.white : theme.colors.primary} />
-                <Text
-                  style={[
-                    styles.categoryBadgeText,
-                    selectedCategory?.id === item.id && styles.categoryBadgeTextSelected,
-                  ]}
-                >
-                  {item.name}
-                </Text>
-              </TouchableOpacity>
-            )}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoryList}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+    >
+      <SafeAreaView style={styles.container}>
+        {/* Search Bar */}
+        <View style={styles.searchBar}>
+          <SearchIcon size={20} color={theme.colors.primary} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search for items..."
+            placeholderTextColor={theme.colors.gray[500]}
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              setIsSearchActive(!!text);
+            }}
+            onFocus={() => setIsSearchActive(true)}
           />
-        )}
-      </View>
+          {isSearchActive && (
+            <TouchableOpacity onPress={clearSearch} style={styles.clearButton}>
+              <X size={20} color={theme.colors.gray[500]} />
+            </TouchableOpacity>
+          )}
+        </View>
 
-      {/* City Filter */}
-      <View style={styles.cityFilterContainer}>
-        <MapPin size={18} color={theme.colors.primary} style={{ marginRight: 6 }} />
-        <TextInput
-          style={styles.cityInput}
-          placeholder="Filter by city..."
-          placeholderTextColor={theme.colors.gray[500]}
-          value={selectedCity}
-          onChangeText={setSelectedCity}
-        />
-        {selectedCity.length > 0 && (
-          <TouchableOpacity onPress={() => setSelectedCity('')} style={styles.clearButton}>
-            <X size={18} color={theme.colors.gray[500]} />
-          </TouchableOpacity>
-        )}
-      </View>
+        {/* Categories */}
+        <View style={styles.categoryContainer}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Categories</Text>
+            <TouchableOpacity style={styles.seeAllButton}>
+              <Text style={styles.seeAllText}>See all</Text>
+              <ChevronRight size={16} color={theme.colors.primary} />
+            </TouchableOpacity>
+          </View>
+          {loading && !categories.length ? (
+            <ActivityIndicator color={theme.colors.primary} />
+          ) : (
+            <FlatList
+              horizontal
+              data={categories}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[
+                    styles.categoryBadge,
+                    selectedCategory?.id === item.id && styles.categoryBadgeSelected,
+                  ]}
+                  onPress={() => handleCategoryPress(item)}
+                >
+                  <Tag size={16} color={selectedCategory?.id === item.id ? theme.colors.white : theme.colors.primary} />
+                  <Text
+                    style={[
+                      styles.categoryBadgeText,
+                      selectedCategory?.id === item.id && styles.categoryBadgeTextSelected,
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryList}
+            />
+          )}
+        </View>
 
-      {/* Search Results */}
-      <View style={styles.resultsContainer}>
-        {loading && searchResults.length === 0 ? (
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        ) : searchResults.length > 0 ? (
-          <FlatList
-            data={searchResults}
-            keyExtractor={(item) => item.id.toString()}
-            renderItem={({ item }) => (
-              <View style={styles.card}>
-                <Image 
-                  source={{
-                          uri:item.images && item.images.length > 0 ? `${IP}${item.images[0].image}`
-                                    : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-                              }}
-                  style={styles.cardImage} 
-                />
-                <View style={styles.cardContent}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <View style={styles.cardDetails}>
-                    <MapPin size={14} color={theme.colors.gray[600]} />
-                    <Text style={styles.cardLocation}>{item.location}</Text>
+        {/* City Filter */}
+        <View style={styles.cityFilterContainer}>
+          <MapPin size={18} color={theme.colors.primary} style={{ marginRight: 6 }} />
+          <TextInput
+            style={styles.cityInput}
+            placeholder="Filter by city..."
+            placeholderTextColor={theme.colors.gray[500]}
+            value={selectedCity}
+            onChangeText={setSelectedCity}
+          />
+          {selectedCity.length > 0 && (
+            <TouchableOpacity onPress={() => setSelectedCity('')} style={styles.clearButton}>
+              <X size={18} color={theme.colors.gray[500]} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Search Results */}
+        <View style={styles.resultsContainer}>
+          {loading && searchResults.length === 0 ? (
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          ) : searchResults.length > 0 ? (
+            <View style={styles.carouselContainer}>
+              <Text style={styles.resultsTitle}>Products</Text>
+              <FlatList
+                data={searchResults.filter(p => !p.sold)}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => (
+                  <View style={styles.cardWrapper}>
+                    <ProductCard
+                      product={item}
+                      style={styles.productCard}
+                    />
                   </View>
-                  <View style={[
-                    styles.cardBadge,
-                    { backgroundColor: item.isFree ? theme.colors.success : theme.colors.accent }
-                  ]}>
-                    <Gift size={14} color={theme.colors.white} />
-                    <Text style={styles.cardBadgeText}>
-                      {item.isFree ? 'Free' : 'Exchange'}
+                )}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.carouselContent}
+                ListEmptyComponent={
+                  <View style={styles.emptyState}>
+                    <Text style={styles.emptyTitle}>No products found</Text>
+                    <Text style={styles.emptyText}>
+                      Try adjusting your search or filters
                     </Text>
                   </View>
-                </View>
-              </View>
-            )}
-          />
-        ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>No results found</Text>
-            <Text style={styles.emptyText}>
-              Try adjusting your search or filters to find what you're looking for.
-            </Text>
-          </View>
-        )}
-      </View>
-    </SafeAreaView>
+                }
+              />
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <Gift size={48} color={theme.colors.gray[400]} style={styles.emptyIcon} />
+              <Text style={styles.emptyTitle}>No results found</Text>
+              <Text style={styles.emptyText}>
+                Try adjusting your search or filters to find what you're looking for.
+              </Text>
+            </View>
+          )}
+        </View>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -242,54 +253,85 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.white,
-    borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.md,
-    margin: theme.spacing.lg,
-    ...theme.shadow.small,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    margin: 16,
+    height: 50,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   searchIcon: {
-    marginRight: theme.spacing.sm,
+    marginRight: 8,
   },
   searchInput: {
     flex: 1,
-    height: 40,
-    fontSize: theme.fontSize.md,
+    height: '100%',
+    fontSize: 16,
     color: theme.colors.gray[900],
     fontFamily: 'Inter-Regular',
   },
   clearButton: {
-    padding: theme.spacing.xs,
+    padding: 4,
   },
   categoryContainer: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: 16,
   },
-  categoryTitle: {
-    fontSize: theme.fontSize.lg,
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
     fontWeight: '600',
     color: theme.colors.primary,
-    marginHorizontal: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
     fontFamily: 'Inter-SemiBold',
   },
+  resultsTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginBottom: 16,
+    fontFamily: 'Inter-SemiBold',
+    paddingHorizontal: 16,
+  },
+  seeAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: theme.colors.primary,
+    marginRight: 4,
+    fontFamily: 'Inter-Medium',
+  },
   categoryList: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 16,
   },
   categoryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.gray[200],
-    borderRadius: theme.borderRadius.round,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    marginRight: theme.spacing.sm,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.gray[300],
   },
   categoryBadgeSelected: {
     backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
   },
   categoryBadgeText: {
-    fontSize: theme.fontSize.sm,
+    fontSize: 14,
     color: theme.colors.gray[800],
-    marginLeft: theme.spacing.sm,
+    marginLeft: 8,
     fontFamily: 'Inter-Medium',
   },
   categoryBadgeTextSelected: {
@@ -299,90 +341,65 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.white,
-    borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
-    ...theme.shadow.small,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    height: 50,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   cityInput: {
     flex: 1,
-    height: 40,
-    fontSize: theme.fontSize.md,
+    height: '100%',
+    fontSize: 16,
     color: theme.colors.gray[900],
     fontFamily: 'Inter-Regular',
   },
   resultsContainer: {
     flex: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.lg,
   },
-  card: {
-    backgroundColor: theme.colors.white,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
-    overflow: 'hidden',
-    ...theme.shadow.small,
+  carouselContainer: {
+    flex: 1,
   },
-  cardImage: {
+  carouselContent: {
+    paddingBottom: 20,
+  },
+  cardWrapper: {
     width: '100%',
-    height: 150,
-    resizeMode: 'cover',
-  },
-  cardContent: {
-    padding: theme.spacing.md,
-  },
-  cardTitle: {
-    fontSize: theme.fontSize.md,
-    fontWeight: '600',
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.xs,
-    fontFamily: 'Inter-SemiBold',
-  },
-  cardDetails: {
-    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 16,
   },
-  cardLocation: {
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.gray[600],
-    marginLeft: theme.spacing.xs,
-    fontFamily: 'Inter-Regular',
-  },
-  cardBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: theme.borderRadius.sm,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    alignSelf: 'flex-start',
-  },
-  cardBadgeText: {
-    fontSize: theme.fontSize.xs,
-    fontWeight: '600',
-    color: theme.colors.white,
-    marginLeft: theme.spacing.xs,
-    fontFamily: 'Inter-SemiBold',
+  productCard: {
+    width: CARD_WIDTH,
+    marginHorizontal: CARD_MARGIN,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: theme.fontSize.lg,
+    fontSize: 18,
     fontWeight: '600',
     color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
+    marginBottom: 8,
     fontFamily: 'Inter-SemiBold',
+    textAlign: 'center',
   },
   emptyText: {
-    fontSize: theme.fontSize.sm,
+    fontSize: 14,
     color: theme.colors.gray[600],
     textAlign: 'center',
     fontFamily: 'Inter-Regular',
+    lineHeight: 20,
   },
   loadingContainer: {
     flex: 1,

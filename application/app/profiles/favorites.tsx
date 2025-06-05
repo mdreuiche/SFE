@@ -40,8 +40,7 @@ const FavoritesScreen = () => {
   );
 
   const removeFromFavorites = async (productId: string) => {
-    await toggleFavorite(productId); // Utilise la fonction du contexte
-    // Pas besoin de setProducts ici, le useEffect ci-dessus va s'en charger
+    await toggleFavorite(productId); 
   };
 
   const toggleEditMode = () => {
@@ -136,7 +135,7 @@ const FavoritesScreen = () => {
             
             <View style={styles.itemDetails}>
               <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
-              <Text style={styles.itemPrice}>${item.price}</Text>
+              <Text style={styles.itemPrice}>{item.price} MAD</Text>
               <Text style={styles.itemLocation}>{item.location}</Text>
             </View>
 

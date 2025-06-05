@@ -1,30 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Modal } from 'react-native';
+import { Modal, Platform } from 'react-native';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { theme } from '@/constants/theme';
-import Button from '@/components/Button';
 import { useApp } from '@/context/AppContext';
-import { LogOut, Heart, Settings, Package, Star, ShoppingBag, CircleHelp as HelpCircle, MessageSquare, ChevronRight, Award, Shield, CreditCard } from 'lucide-react-native';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { LogOut, Heart, Settings, Star, ShoppingBag, CircleHelp as HelpCircle, MessageSquare, ChevronRight, Shield, CreditCard } from 'lucide-react-native';
+import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { MotiView } from 'moti';
 import { LinearGradient } from 'expo-linear-gradient';
-import api from '../api';
+import { BlurView } from 'expo-blur';
 
 const { width } = Dimensions.get('window');
 
 export default function ProfileScreen() {
-  const { userProducts, isAuthenticated,profile, logout, conversations } = useApp();
+  const { userProducts, isAuthenticated, profile, logout, conversations } = useApp();
   const router = useRouter();
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const unreadConversations = conversations.filter(conv => conv.unread_count > 0).length;
-  
+
   useEffect(() => {
-  
+
     if (isAuthenticated) {
-      
+
 
     }
   }, [isAuthenticated]);
@@ -47,50 +47,110 @@ export default function ProfileScreen() {
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <Animated.View
-          entering={FadeIn.duration(400)}
-          style={styles.authContainer}
+      <SafeAreaView style={styles.container1} edges={['top']}>
+        <LinearGradient
+          colors={['#0f0c29', '#302b63', '#24243e']}
+          style={styles.backgroundGradient}
         >
-          <LinearGradient
-            colors={['#6E45E2', '#88D3CE']}
-            style={styles.authGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+          {/* Animated background elements */}
+          <Animated.View
+            entering={FadeIn.duration(1000)}
+            style={styles.backgroundCircles}
           >
-            <Image
-              source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
-              style={styles.authImage}
-              contentFit="contain"
+            <MotiView
+              from={{ opacity: 0.1, scale: 0.8 }}
+              animate={{ opacity: 0.2, scale: 1 }}
+              transition={{
+                type: 'timing',
+                duration: 3000,
+                loop: true,
+                repeatReverse: true,
+              }}
+              style={[styles.circle, styles.circleLarge]}
             />
-          </LinearGradient>
+            <MotiView
+              from={{ opacity: 0.15, scale: 0.9 }}
+              animate={{ opacity: 0.25, scale: 1.1 }}
+              transition={{
+                type: 'timing',
+                duration: 4000,
+                loop: true,
+                repeatReverse: true,
+                delay: 1000,
+              }}
+              style={[styles.circle, styles.circleMedium]}
+            />
+          </Animated.View>
 
-          <View style={styles.authContent}>
-            <Text style={styles.authTitle}>Join Our Community</Text>
-            <Text style={styles.authText}>
-              Sign up to buy, sell, and discover amazing second-hand items in your area. Get personalized recommendations and exclusive deals.
-            </Text>
+          {/* Main content */}
+          <Animated.View
+            entering={FadeInUp.duration(800).delay(200)}
+            style={styles.contentContainer}
+          >
+            <BlurView intensity={30} tint="dark" style={styles.authCard}>
+              <Animated.View
+                entering={FadeInDown.duration(600).delay(400)}
+                style={styles.logoContainer}
+              >
+                <LinearGradient
+                  colors={['#8A2BE2', '#00BFFF']}
+                  style={styles.logoGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Image
+                    source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
+                    style={styles.logoImage}
+                  />
+                </LinearGradient>
+              </Animated.View>
 
-            <Animated.View entering={FadeIn.delay(200)}>
-              <Button
-                title="Get Started"
-                onPress={navigateToLogin}
-                size="large"
-                style={styles.authButton}
-                textStyle={styles.authButtonText}
-                gradient={['#6E45E2', '#88D3CE']}
-              />
-            </Animated.View>
-            
-            <TouchableOpacity
-              style={styles.loginPrompt}
-              onPress={navigateToLogin}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.loginPromptText}>Already have an account? <Text style={styles.loginPromptHighlight}>Log in</Text></Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
+              <Animated.Text
+                entering={FadeInDown.duration(600).delay(600)}
+                style={styles.authTitle}
+              >
+                Welcome to Marketplace
+              </Animated.Text>
+
+              <Animated.Text
+                entering={FadeInDown.duration(600).delay(700)}
+                style={styles.authSubtitle}
+              >
+                Buy, sell, and discover amazing items around you
+              </Animated.Text>
+
+              <Animated.View
+                entering={FadeInDown.duration(600).delay(900)}
+                style={styles.buttonContainer}
+              >
+                <TouchableOpacity
+                  onPress={navigateToLogin}
+                  activeOpacity={0.8}
+                  style={styles.primaryButton}
+                >
+                  <LinearGradient
+                    colors={['#8A2BE2', '#00BFFF']}
+                    style={styles.buttonGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.primaryButtonText}>Get Started</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </Animated.View>
+
+              <Animated.View
+                entering={FadeInDown.duration(600).delay(1000)}
+                style={styles.footerContainer}
+              >
+                <Text style={styles.footerText}>Already have an account?</Text>
+                <TouchableOpacity onPress={navigateToLogin} activeOpacity={0.7}>
+                  <Text style={styles.footerLink}>Sign In</Text>
+                </TouchableOpacity>
+              </Animated.View>
+            </BlurView>
+          </Animated.View>
+        </LinearGradient>
       </SafeAreaView>
     );
   }
@@ -131,7 +191,7 @@ export default function ProfileScreen() {
               end={{ x: 1, y: 1 }}
             >
               <Image
-                source={{ uri: profile?.profile_picture ||  'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
+                source={{ uri: profile?.profile_picture || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
                 style={styles.avatar}
                 contentFit="cover"
               />
@@ -145,9 +205,9 @@ export default function ProfileScreen() {
               <View style={styles.ratingContainer}>
                 <View style={styles.ratingBadge}>
                   <Star size={14} color={theme.colors.white} fill={theme.colors.white} />
-                  <Text style={styles.ratingText}>{profile?.rating ||'0.0'}</Text>
+                  <Text style={styles.ratingText}>{profile?.rating || '0.0'}</Text>
                 </View>
-               
+
               </View>
             </View>
           </View>
@@ -168,42 +228,11 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{(profile?.rating)/5 * 100}%</Text>
+              <Text style={styles.statValue}>{(profile?.rating) / 5 * 100}%</Text>
               <Text style={styles.statLabel}>Rating</Text>
             </View>
           </Animated.View>
-        </Animated.View>
-
-        {/* Premium Card */}
-        <Animated.View
-          style={styles.premiumCard}
-          entering={SlideInDown.duration(500).springify()}
-        >
-          <LinearGradient
-            colors={['#FF9A9E', '#FAD0C4']}
-            style={styles.premiumGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <View style={styles.premiumContent}>
-              <View style={styles.premiumBadge}>
-                <Award size={16} color="#FF9A9E" />
-                <Text style={styles.premiumBadgeText}>PREMIUM</Text>
-              </View>
-              <Text style={styles.premiumTitle}>Upgrade Your Account</Text>
-              <Text style={styles.premiumText}>Get verified badge, featured listings and more visibility</Text>
-
-              <TouchableOpacity
-                style={styles.premiumButton}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.premiumButtonText}>Upgrade Now</Text>
-                <ChevronRight size={18} color="#FFF" />
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
-        </Animated.View>
-
+        </Animated.View>    
         {/* Menu Section */}
         <Animated.View
           style={styles.menuSection}
@@ -225,21 +254,6 @@ export default function ProfileScreen() {
             <Text style={styles.menuText}>My Listings</Text>
             <ChevronRight size={20} color={theme.colors.gray[400]} />
           </TouchableOpacity>
-
-          {/* <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/profiles/purchases');
-            }}
-          >
-            <View style={styles.menuIcon}>
-              <Package size={20} color={theme.colors.primary} />
-            </View>
-            <Text style={styles.menuText}>Purchases</Text>
-            <ChevronRight size={20} color={theme.colors.gray[400]} />
-          </TouchableOpacity> */}
 
           <TouchableOpacity
             style={styles.menuItem}
@@ -346,7 +360,7 @@ export default function ProfileScreen() {
         </Animated.View>
       </ScrollView>
 
-       {/* Logout Confirmation Modal */}
+      {/* Logout Confirmation Modal */}
       <Modal
         visible={logoutModalVisible}
         transparent={true}
@@ -402,6 +416,146 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background.light,
   },
+  container1: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  backgroundGradient: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backgroundCircles: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  circle: {
+    position: 'absolute',
+    borderRadius: 1000,
+    backgroundColor: '#8A2BE2',
+  },
+  circleLarge: {
+    width: width * 1.5,
+    height: width * 1.5,
+    opacity: 0.1,
+  },
+  circleMedium: {
+    width: width * 1.2,
+    height: width * 1.2,
+    opacity: 0.15,
+  },
+  contentContainer: {
+    width: '90%',
+    maxWidth: 400,
+    padding: 20,
+  },
+  authCard: {
+    borderRadius: 25,
+    overflow: 'hidden',
+    padding: 30,
+    backgroundColor: 'rgba(15, 12, 41, 0.5)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.3,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 15,
+      },
+    }),
+  },
+  logoContainer: {
+    alignSelf: 'center',
+    width: 100,
+    height: 100,
+    borderRadius: 25,
+    overflow: 'hidden',
+    marginBottom: 30,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#8A2BE2',
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.5,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 10,
+      },
+    }),
+  },
+  logoGradient: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoImage: {
+    width: '60%',
+    height: '60%',
+  },
+  authTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#FFF',
+    textAlign: 'center',
+    marginBottom: 10,
+    fontFamily: 'Inter_700Bold',
+  },
+  authSubtitle: {
+    fontSize: 16,
+    color: 'rgba(255, 255, 255, 0.7)',
+    textAlign: 'center',
+    marginBottom: 40,
+    fontFamily: 'Inter_400Regular',
+    lineHeight: 24,
+  },
+  buttonContainer: {
+    marginBottom: 25,
+  },
+  primaryButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+    height: 55,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  buttonGradient: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  footerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  footerText: {
+    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: 14,
+    marginRight: 5,
+    fontFamily: 'Inter_400Regular',
+  },
+  footerLink: {
+    color: '#8A2BE2',
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+
   scrollContent: {
     paddingBottom: 40,
   },
@@ -471,7 +625,7 @@ const styles = StyleSheet.create({
     color: theme.colors.black,
     marginBottom: 4,
   },
-  
+
   ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -519,65 +673,6 @@ const styles = StyleSheet.create({
     color: theme.colors.gray[600],
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-  },
-  premiumCard: {
-    marginHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.lg,
-    borderRadius: 20,
-    overflow: 'hidden',
-    ...theme.shadow.medium,
-  },
-  premiumGradient: {
-    padding: theme.spacing.lg,
-  },
-  premiumContent: {
-    padding: theme.spacing.md,
-  },
-  premiumBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    marginBottom: 10,
-  },
-  premiumBadgeText: {
-    fontFamily: 'Poppins-Bold',
-    fontSize: 10,
-    color: theme.colors.white,
-    marginLeft: 5,
-    letterSpacing: 1,
-  },
-  premiumTitle: {
-    fontFamily: 'Poppins-Bold',
-    fontSize: 18,
-    color: theme.colors.white,
-    marginBottom: 5,
-  },
-  premiumText: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 15,
-    lineHeight: 20,
-  },
-  premiumButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 15,
-    alignSelf: 'flex-start',
-  },
-  premiumButtonText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
-    color: theme.colors.white,
-    marginRight: 5,
   },
   menuSection: {
     backgroundColor: theme.colors.white,
@@ -732,63 +827,5 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
     textAlign: 'center',
   },
-  // Auth styles
-  authContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.lg,
-  },
-  authGradient: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    alignSelf: 'center',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: theme.spacing.xl,
-    ...theme.shadow.medium,
-  },
-  authImage: {
-    width: 60,
-    height: 60,
-  },
-  authContent: {
-    backgroundColor: theme.colors.white,
-    borderRadius: 25,
-    padding: theme.spacing.xl,
-    ...theme.shadow.medium,
-  },
-  authTitle: {
-    fontFamily: 'Poppins-Bold',
-    fontSize: 24,
-    color: theme.colors.black,
-    textAlign: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  authText: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 15,
-    color: theme.colors.gray[600],
-    textAlign: 'center',
-    marginBottom: theme.spacing.xl,
-    lineHeight: 24,
-  },
-  authButton: {
-    marginBottom: theme.spacing.lg,
-  },
-  authButtonText: {
-    fontFamily: 'Inter-SemiBold',
-  },
-  loginPrompt: {
-    alignSelf: 'center',
-  },
-  loginPromptText: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: theme.colors.gray[600],
-  },
-  loginPromptHighlight: {
-    fontFamily: 'Inter-SemiBold',
-    color: theme.colors.primary,
-  },
+ 
 });

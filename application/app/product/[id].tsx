@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import RatingPopup from '@/components/RatingPopup';
-import {Product, ProductImage } from '@/types/index'
+import { Product, ProductImage } from '@/types/index'
 import { theme } from '@/constants/theme';
 import Button from '@/components/Button';
 import { useApp } from '@/context/AppContext';
@@ -12,14 +12,15 @@ import { Heart, ChevronLeft, Star, Share2, MessageSquare } from 'lucide-react-na
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import Animated, { FadeIn, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import api from '../api';
-import {IP} from '../api';
+import { IP } from '../api';
+import Toast from 'react-native-toast-message';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const IMAGE_HEIGHT = 300;
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
-  const { getProductById, favoriteProducts, toggleFavorite, isAuthenticated } = useApp();
+  const { getProductById, favoriteProducts, toggleFavorite, isAuthenticated, user } = useApp();
   const router = useRouter();
   const scrollY = useSharedValue(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -29,74 +30,74 @@ export default function ProductDetailScreen() {
   const [userEvaluation, setUserEvaluation] = useState<{ rating: number; comment: string; id?: number } | null>(null);
   // const [isFavoriteBackend, setIsFavoriteBackend] = useState(false);
   // const [isFavorite, setIsFavorite] = useState<boolean>(false);
-  
+
   const [, forceUpdate] = useState(0);
   const productId = Array.isArray(id) ? id[0] : id || '';
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-//   useEffect(() => {
-// }, [isFavorite]);
+  //   useEffect(() => {
+  // }, [isFavorite]);
 
   useEffect(() => {
-  let isMounted = true;
-  setLoading(true);
+    let isMounted = true;
+    setLoading(true);
 
-  const fetchProduct = async () => {
-    try {
-      const ctxProduct = await getProductById(productId);
-      let finalProduct = ctxProduct;
+    const fetchProduct = async () => {
+      try {
+        const ctxProduct = await getProductById(productId);
+        let finalProduct = ctxProduct;
 
-      if (!ctxProduct) {
-        const res = await api.get(`/product/${productId}/`);
-        finalProduct = res.data;
-      }
+        if (!ctxProduct) {
+          const res = await api.get(`/product/${productId}/`);
+          finalProduct = res.data;
+        }
 
-      if (isMounted) {
-        setProduct(finalProduct ?? null);
-        const fetchSeller = async () => {
-          if (!finalProduct) return;
-          try {
-            const res = await api.get(`/seller/${finalProduct.seller}/`);
-                setSeller(res.data);
-          } catch (e) {
-          console.error("❌ Failed to fetch seller", e);
-          setSeller(null);
-          }
-        };
-        const fetchCategory = async () => {
-          if (!finalProduct) return;
-          try {
-            const res = await api.get(`/categories/?query=${finalProduct.category}`);
-                setCategory(res.data);
-          } catch (e) {
-          console.error("❌ Failed to fetch category", e);
-          setCategory(null);
-          }
-        };   
-        // checkFavorite();
-        fetchSeller();
-        fetchCategory();
-        
+        if (isMounted) {
+          setProduct(finalProduct ?? null);
+          const fetchSeller = async () => {
+            if (!finalProduct) return;
+            try {
+              const res = await api.get(`/seller/${finalProduct.seller}/`);
+              setSeller(res.data);
+            } catch (e) {
+              console.error("❌ Failed to fetch seller", e);
+              setSeller(null);
+            }
+          };
+          const fetchCategory = async () => {
+            if (!finalProduct) return;
+            try {
+              const res = await api.get(`/categories/?query=${finalProduct.category}`);
+              setCategory(res.data);
+            } catch (e) {
+              console.error("❌ Failed to fetch category", e);
+              setCategory(null);
+            }
+          };
+          // checkFavorite();
+          fetchSeller();
+          fetchCategory();
 
-        setError(null);
-      }
+
+          setError(null);
+        }
 
       } catch (e) {
         if (isMounted) setError('Produit introuvable');
       } finally {
         if (isMounted) setLoading(false);
       }
-  };
+    };
 
-  fetchProduct();
-  return () => {
-    isMounted = false;
-  };
-}, [productId]);
+    fetchProduct();
+    return () => {
+      isMounted = false;
+    };
+  }, [productId]);
 
-    const scrollHandler = useAnimatedScrollHandler((event) => {
+  const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
   });
 
@@ -122,39 +123,53 @@ export default function ProductDetailScreen() {
   }
 
   if (error || !product) {
-      return (
-        <SafeAreaView style={styles.container}>
-          <Text style={styles.errorText}>{error || 'Produit introuvable'}</Text>
-          <Button title="Go back" onPress={() => router.back()} />
-        </SafeAreaView>
-      );
-    }
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.errorText}>{error || 'Produit introuvable'}</Text>
+        <Button title="Go back" onPress={() => router.back()} />
+      </SafeAreaView>
+    );
+  }
 
-    
+
+
 
   const handleRatingSubmit = async (rating: number, comment: string) => {
     if (!seller?.id) return;
+
     try {
       await api.post(`/user-evaluation/${seller.id}/`, { rating, comment });
       setUserEvaluation({ rating, comment });
       setRatingModalVisible(false);
-      // Optionnel: afficher un message de succès
+      // ✅ Show success message
+      Toast.show({
+        type: 'success',
+        text1: 'Votre évaluation a été soumise avec succès.'
+      });
     } catch (e) {
-      // Optionnel: afficher un message d'erreur
+      // ❌ Show error message
+      Toast.show({
+        type: 'error',
+        text1: 'Erreur',
+        text2: "Impossible d'envoyer l'évaluation. Veuillez réessayer.",
+        position: 'bottom',
+      });
+      console.error('Erreur lors de la soumission de l’évaluation :', e);
     }
   };
-  
 
-  
+
+
+
 
   const navigateToMessages = () => {
-  if (!seller?.id || !product?.id) return;
-  if (isAuthenticated) {
-    router.push(`/conversation/${seller.id}?product_id=${product.id}`);
-  } else {
-    router.push('/auth/login');
-  }
-};
+    if (!seller?.id || !product?.id) return;
+    if (isAuthenticated) {
+      router.push(`/conversation/${seller.id}?product_id=${product.id}`);
+    } else {
+      router.push('/auth/login');
+    }
+  };
 
   const isFavorite = favoriteProducts.includes(product?.id?.toString());
   const handleFavorite = async () => {
@@ -170,8 +185,8 @@ export default function ProductDetailScreen() {
     setCurrentImageIndex(index);
   };
 
-    const API_URL = IP;
-    const isOwner = seller?.id === product?.seller;
+  const API_URL = IP;
+  const isOwner = user?.id === product?.seller;
 
   return (
     <View style={styles.container}>
@@ -193,8 +208,8 @@ export default function ProductDetailScreen() {
         >
           <Heart
             size={22}
-           color={isFavorite ? theme.colors.secondary : theme.colors.black}
-            fill={isFavorite ? theme.colors.secondary : 'none'}
+            color={isFavorite ? theme.colors.error : theme.colors.black}
+            fill={isFavorite ? theme.colors.error : 'none'}
           />
         </TouchableOpacity>
       </Animated.View>
@@ -216,27 +231,27 @@ export default function ProductDetailScreen() {
               setCurrentImageIndex(newIndex);
             }}
           >
-           {Array.isArray(product?.images) && product.images.map((imgObj: ProductImage, index: number) => (
-                       <Image
-                         key={index}
-                         source={{ uri: `${API_URL}${imgObj.image}` }}
-                         style={styles.image}
-                         contentFit="cover"
-                       />
+            {Array.isArray(product?.images) && product.images.map((imgObj: ProductImage, index: number) => (
+              <Image
+                key={index}
+                source={{ uri: `${API_URL}${imgObj.image}` }}
+                style={styles.image}
+                contentFit="cover"
+              />
             ))}
           </ScrollView>
 
           {product.images.length > 1 && (
             <View style={styles.pagination}>
               {product.images.map((_: ProductImage, index: number) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                styles.paginationDot,
-                currentImageIndex === index && styles.paginationDotActive,
-                ]}
-                onPress={() => handleImageChange(index)}
-              />
+                <TouchableOpacity
+                  key={index}
+                  style={[
+                    styles.paginationDot,
+                    currentImageIndex === index && styles.paginationDotActive,
+                  ]}
+                  onPress={() => handleImageChange(index)}
+                />
               ))}
             </View>
           )}
@@ -282,7 +297,7 @@ export default function ProductDetailScreen() {
           <View style={styles.categorySection}>
             <Text style={styles.categoryLabel}>Category</Text>
             <Text style={styles.categoryValue}>
-                {Array.isArray(category) && category.length > 0 ? category[0].name : ''}
+              {Array.isArray(category) && category.length > 0 ? category[0].name : ''}
             </Text>
           </View>
         </View>
