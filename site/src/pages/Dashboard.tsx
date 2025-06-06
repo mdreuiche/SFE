@@ -79,7 +79,7 @@ const Dashboard = () => {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <StatsCard
           title="Total Users"
-          value="14,532"
+          value="8"
           change={12}
           icon={Users}
           iconBackground="bg-secondary-100"
@@ -87,7 +87,7 @@ const Dashboard = () => {
         />
         <StatsCard
           title="Content Posts"
-          value="4,291"
+          value="12"
           change={8}
           icon={FileText}
           iconBackground="bg-primary-100"
@@ -95,7 +95,7 @@ const Dashboard = () => {
         />
         <StatsCard
           title="Active Cities"
-          value="51"
+          value="10"
           change={3}
           icon={BarChart2}
           iconBackground="bg-accent-100"
@@ -167,7 +167,7 @@ const Dashboard = () => {
           </div>
           <div className="p-6">
             <div className="flex items-center justify-between pb-5 border-b border-surface-200">
-              <p className="text-xl font-medium">32</p>
+              <p className="text-xl font-medium">3</p>
               <p className="text-sm text-surface-500">Pending verifications</p>
             </div>
             

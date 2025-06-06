@@ -9,6 +9,7 @@ interface HeaderProps {
 const pageNames: Record<string, string> = {
   '/': 'Dashboard',
   '/users': 'User Management',
+  '/pending products' : 'Pending Products',
   '/content': 'Content Moderation',
   '/analytics': 'Analytics',
   '/categories': 'Category Management',

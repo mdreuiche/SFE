@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard';
 import UserManagement from './pages/UserManagement';
 import ContentModeration from './pages/ContentModeration';
 import Analytics from './pages/Analytics';
+import PendingProducts from './pages/PendingProducts';
 import CategoryManagement from './pages/CategoryManagement';
 import IssueResolution from './pages/IssueResolution';
 import Sidebar from './components/layout/Sidebar';
@@ -29,6 +30,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/users/*" element={<UserManagement />} />
+              <Route path="/pending-products/*" element={<PendingProducts />} />
               <Route path="/content/*" element={<ContentModeration />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/categories" element={<CategoryManagement />} />

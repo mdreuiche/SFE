@@ -6,7 +6,9 @@ import {
   FileText, 
   BarChart2, 
   FolderTree, 
-  AlertCircle, 
+  AlertCircle,
+  Hourglass,
+  Clock,
   Settings,
   Leaf
 } from 'lucide-react';
@@ -14,6 +16,7 @@ import {
 const navigation = [
   { name: 'Dashboard', to: '/', icon: Home },
   { name: 'User Management', to: '/users', icon: Users },
+  { name: 'Pending Products', to: '/pending-products', icon: Clock }, // <-- Ajout ici
   { name: 'Content Moderation', to: '/content', icon: FileText },
   { name: 'Analytics', to: '/analytics', icon: BarChart2 },
   { name: 'Categories', to: '/categories', icon: FolderTree },
