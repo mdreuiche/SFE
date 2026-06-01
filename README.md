@@ -11,7 +11,7 @@ Application full-stack de **marketplace entre particuliers** permettant de publi
   &nbsp;&nbsp;
   <img src="screenshots/dashboard.png" width="500" alt="Dashboard administrateur"/>
   &nbsp;&nbsp;
-  <img src="screenshots/pendingProducts.png" width="450" alt="Pending Products"/>
+  <img src="screenshots/pendingProducts.png" width="510" alt="Pending Products"/>
 </p>
 
 ---
