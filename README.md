@@ -10,10 +10,8 @@ Application full-stack de **marketplace entre particuliers** permettant de publi
   <img src="screenshots/app.png" width="500" alt="Application mobile"/>
   &nbsp;&nbsp;
   <img src="screenshots/dashboard.png" width="500" alt="Dashboard administrateur"/>
-  &nbsp;&nbsp;
-  <img src="screenshots/pendingProducts.png" width="505" alt="Pending Products"/>
 </p>
-
+![Pending Products](screenshots/pendingProducts.png)
 ---
 
 ## Sommaire
